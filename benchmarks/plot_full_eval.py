@@ -11,7 +11,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import ScalarFormatter
+from matplotlib.ticker import FixedLocator, FuncFormatter
 
 ROOT = Path(__file__).resolve().parents[1]
 COLORS = ["#314866", "#78568B", "#A35833", "#287D82", "#15624A"]
@@ -60,8 +60,10 @@ def end_to_end(summary_path, output):
             ax = axes[row, col]
             ax.set_xscale("log", base=2)
             ax.set_yscale("log")
-            ax.yaxis.set_major_formatter(ScalarFormatter())
-            ax.grid(axis="y", which="both")
+            ticks = (2, 4, 8, 16, 32, 64) if row == 0 else (20, 50, 100, 200, 500, 1000, 2000, 5000)
+            ax.yaxis.set_major_locator(FixedLocator(ticks))
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:,.0f}"))
+            ax.grid(axis="y")
             ax.set_xticks(batches, labels=[str(batch) for batch in batches])
             if not row:
                 ax.set_title(f"{context:,} input tokens", loc="left", pad=10)
@@ -188,7 +190,8 @@ def kernels(raw, output):
                      color=color, marker=mark, linewidth=1.9, label=label)
             lower.plot(positions, [100 * table[name, x]["logical_fraction_of_peak"] for x in sizes],
                        color=color, marker=mark, linewidth=1.9)
-        top.legend(frameon=True, framealpha=0.94, edgecolor="none", loc="center right")
+        top.legend(frameon=False, loc="lower center", ncol=3,
+                   bbox_to_anchor=(0.5, 0.16), fontsize=8.5, handlelength=1.2)
     figure.subplots_adjust(top=0.86, bottom=0.145, left=0.10, right=0.97, hspace=0.35, wspace=0.27)
     title(figure, "Fused kernel speedup and effective bandwidth",
           "25 CUDA Event samples · 16 calls per graph replay · Cached logical traffic can exceed DRAM peak")

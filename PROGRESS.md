@@ -38,4 +38,8 @@
 
 ## Phase 5 · 交错评估与交付
 
-**进行中。**
+**已通过。** 同一组四张空闲 RTX 4090 完成 4 轮交错 A/B，合计 20 次配置运行、240 个实测单元、3,180 个正式请求、50,880 个输出 token。首次汇总与从原始请求重新计算的两份 CSV 字节一致。逐次启动均通过空闲卡门禁。
+
+- 512 token、并发 1 的 FP8 投机平均 TPOT 为 61.52 ms，加入验证 Graph 后为 41.53 ms，加入融合算子后为 37.36 ms。原生 BF16 为 25.52 ms。最终组合在 12 个测试点的 TPOT 和吞吐均落后于原生 BF16。
+- 最终使用单张空闲卡执行全测试集，28/28 通过。 [pytest 日志](benchmarks/raw/validation/final-pytest.log) [四卡配对与取卡证据](benchmarks/raw/full-eval/)
+- 已生成端到端、接受长度、通信占比和算子速度/带宽四张图。完整报告和简历面试材料已归档。 [终测报告](docs/04_ablation_and_profiling.md) [求职材料](docs/05_resume_and_interview_pack.md)

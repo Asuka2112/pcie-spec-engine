@@ -29,3 +29,31 @@
 | FP8 + 树验证 + CUDA Graph | 53.96 ms | 11.31 tokens/s |
 
 当前草稿接收长度不足以摊薄所有验证成本。Graph 降低了固定单请求形状的开销，常规多请求路径仍有较高的注意力、CPU 排程和 FP8 量化开销。
+
+## 复现通信与 KV 压测
+
+以下调用使用实际测试的卡组和消息大小，启动器逐次检查卡组是否空闲。保持 `NCCL_P2P_DISABLE=1`，分别测同 NUMA SHM、同 NUMA Socket 与跨 NUMA SHM。
+
+```bash
+source scripts/runtime_env.sh
+mkdir -p benchmarks/raw/repro-spec
+NCCL_P2P_DISABLE=1 NCCL_SHM_DISABLE=0 NCCL_IB_DISABLE=1 \
+  python scripts/with_gpus.py --count 4 --devices 0,1,2,3 --wait-seconds 1800 -- \
+  python benchmarks/probe_fp8_ring.py --repeats 20 > benchmarks/raw/repro-spec/node-shm.jsonl
+NCCL_P2P_DISABLE=1 NCCL_SHM_DISABLE=1 NCCL_IB_DISABLE=1 \
+  python scripts/with_gpus.py --count 4 --devices 0,1,2,3 --wait-seconds 1800 -- \
+  python benchmarks/probe_fp8_ring.py --repeats 20 > benchmarks/raw/repro-spec/node-socket.jsonl
+NCCL_P2P_DISABLE=1 NCCL_SHM_DISABLE=0 NCCL_IB_DISABLE=1 \
+  python scripts/with_gpus.py --count 4 --devices 0,1,4,5 --wait-seconds 1800 -- \
+  python benchmarks/probe_fp8_ring.py --repeats 20 > benchmarks/raw/repro-spec/cross-shm.jsonl
+```
+
+用 README 中准备好的 `target` 和 `draft` 路径启动 BF16 投机压测。请求使用 96 token 公共前缀和 32 token 独立后缀。输出包括前缀复用和页回收明细。
+
+```bash
+MINISGL_SPEC_CHECKPOINT="$draft" MINISGL_SPEC_GRAPH=0 \
+  MINISGL_SPEC_STATS=benchmarks/raw/repro-spec/stress-stats.jsonl \
+  scripts/run_baseline.sh --model "$target" --output benchmarks/raw/repro-spec/stress \
+  --tp 4 --devices 0,1,2,3 --precision bf16 --batches 16 --contexts 128 --repeats 8 \
+  --shared-prefix-tokens 96 --output-tokens 16 --abort-smoke --port 32142 --wait-seconds 1800
+```

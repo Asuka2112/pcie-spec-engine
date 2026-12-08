@@ -1,0 +1,47 @@
+{
+  "model": "Qwen2.5-32B-Instruct",
+  "output": "benchmarks/raw/full-eval/block-01/fp8-spec",
+  "tp": 4,
+  "dp": 1,
+  "precision": "fp8",
+  "batches": [
+    1,
+    4,
+    16,
+    32
+  ],
+  "contexts": [
+    512,
+    2048,
+    8192
+  ],
+  "graph": 0,
+  "repeats": 1,
+  "seed": 8021,
+  "output_tokens": 16,
+  "port": 32080,
+  "memory_ratio": 0.85,
+  "startup_timeout": 600,
+  "request_timeout": 600,
+  "disable_pynccl": false,
+  "shared_prefix_tokens": 0,
+  "warmup_context": 512,
+  "abort_smoke": false,
+  "nsys": null,
+  "wait_seconds": 2700,
+  "devices": "0,1,2,3",
+  "worker": true,
+  "gpu_indices": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "nccl_p2p_disable": "1",
+  "draft_checkpoint": "general.pt",
+  "verify_graph": false,
+  "fp8_ring": false,
+  "triton_tree": false,
+  "triton_fp8_norm": false,
+  "scheduling_mode": "synchronous"
+}

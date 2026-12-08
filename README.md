@@ -30,7 +30,19 @@ flowchart LR
 - **通信**方面，原生 BF16 TP4 短上下文 Decode 的 NCCL 核占累计 GPU 核时长 37.47%。同 NUMA SHM 的 5,120 元素归约中位数 43.82 μs，强制 Socket 为 490.84 μs。 [基线剖析](docs/02_baseline_profiling.md) [通信原始记录](benchmarks/raw/spec/)
 - 在**融合算子** Graph 微基准中，B4、前缀 512、13 节点的 Triton 树注意力为 13.82 μs，FlashInfer FA2 为 20.35 μs。前缀增长至 8192 后，FlashInfer 更快。RMSNorm/FP8 在 B4、每样本 128 行、隐藏维 5120 上为 7.17 μs，CUDA C++ 对照为 9.98 μs。 [算子报告](docs/03_kernel_optimization.md)
 
-<!-- FULL_EVAL_TABLE -->
+### 四卡终测
+
+4 轮交错配对、3,180 个正式请求、50,880 个输出 token。下表为平均 TPOT（ms/token）和端到端吞吐（tokens/s）。全矩阵包含 512、2048、8192 输入长度及 1、4、16、32 并发。 512 token、并发 1 时，验证 Graph 与融合算子将 FP8 投机平均 TPOT 从 61.52 ms 降至 37.36 ms，原生 BF16 为 25.52 ms。完整组合在本次 12 个测试点的 TPOT 与吞吐均落后于原生 BF16。 [均值/P95/P99](benchmarks/raw/full-eval/summary.csv) [逐轮配对](benchmarks/raw/full-eval/paired.csv)
+
+| 输入 512 token 的指标 | 并发 1 | 并发 4 | 并发 16 | 并发 32 |
+| --- | ---: | ---: | ---: | ---: |
+| 原生 BF16 | 25.52 / 24.26 | 39.45 / 43.29 | 51.30 / 52.77 | 200.20 / 54.60 |
+| + FP8 | 55.24 / 14.57 | 68.56 / 34.20 | 74.00 / 49.30 | 213.87 / 53.40 |
+| + SpecDecode | 61.52 / 13.59 | 112.51 / 24.89 | 288.30 / 30.16 | 726.34 / 29.40 |
+| + CUDA Graph | 41.53 / 18.17 | 113.41 / 24.81 | 286.55 / 30.22 | 732.96 / 29.24 |
+| + Custom Kernels | 37.36 / 19.53 | 117.05 / 24.38 | 301.62 / 29.85 | 732.11 / 29.51 |
+
+![五种推理配置的端到端吞吐与 TPOT](docs/assets/end_to_end.png)
 
 ## 在 Linux CUDA 服务器复现
 

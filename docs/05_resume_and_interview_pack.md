@@ -5,7 +5,7 @@
 **PCIe 多卡投机解码引擎｜Mini-SGLang、PyTorch、CUDA、Triton**
 
 - 在无 NVLink 的 4× RTX 4090 上改造 Mini-SGLang 运行 Qwen2.5-32B，接入单次树验证、Paged/Radix KV 接收与回滚、前缀复用和固定形状 CUDA Graph。相同卡组、同步 BF16 对照下 **252/252 token** 精确一致，完成 **128 个压测请求、127 次前缀命中、18,628 个拒绝页回收**。 [BF16 配对](../benchmarks/raw/spec/matched-bf16-paired.json) [并发压测](../benchmarks/raw/spec/stress-stats.jsonl)
-- 用 Nsight Systems 定位 32B TP4 Decode 的 NCCL 核占累计 GPU 核时间 **37.47%**。实测同 NUMA SHM 的 BF16 归约中位数 **43.82 μs**，同组 Socket 为 **490.84 μs**。自行实现树掩码 Paged Attention 和动态 FP8 融合算子，在 512 token、并发 1 的单轮增量对照中将平均 TPOT 从 **47.70 ms 降至 41.45 ms**。 [Nsight 原始统计](../benchmarks/raw/baseline/tp4-bf16-profile-2025/decode_profile.json) [通信与算子报告](03_kernel_optimization.md)
+- 用 Nsight Systems 定位 32B TP4 Decode 的 NCCL 核占累计 GPU 核时间 **37.47%**。实测同 NUMA SHM 的 BF16 归约中位数 **43.82 μs**，同组 Socket 为 **490.84 μs**。自行实现树掩码 Paged Attention 和动态 FP8 融合算子，在 512 token、并发 1 的四轮交错对照中，验证 Graph 与融合算子将 FP8 投机平均 TPOT 从 **61.52 ms 降至 37.36 ms**。 [Nsight 原始统计](../benchmarks/raw/baseline/tp4-bf16-profile-2025/decode_profile.json) [完整配对报告](04_ablation_and_profiling.md)
 
 **STAR 口述。** 场景是32B 在消费级卡跑 TP4，频繁的小归约和短步调度成本高。任务是接入投机验证并维持多并发下的页池一致性。行动上，从 NVTX 定位计算与通信，按请求维护简洁的验证树和 KV 写入计划，再通过图回放和融合 kernel 降低固定小负载的成本。结果是同一同步 BF16 参考下逐 token 通过，主动取消与前缀复用均经过压测。优化收益随并发和上下文变化，汇报时给出测得收益的负载。 [端到端与并发](07_engine_integration.md)
 
