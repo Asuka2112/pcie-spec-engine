@@ -1,6 +1,6 @@
 # Phase 1 · 基线与 Nsight Systems
 
-**验收进行中。** 32B、TP4、BF16 的 12 组正式矩阵已完成。FP8 配置和 Nsight GPU 事件归因仍在运行。
+**验收进行中。** 32B 的 TP4 BF16 与 TP4 FP8 各 12 组正式矩阵已完成。TP2 + DP2 FP8 和 Nsight 事件归因仍在运行。
 
 ## 实验配置
 
@@ -31,6 +31,10 @@ FP8 模式逐层在 GPU 上量化 CPU 侧切分后的权重。非线性层、词
 | 512 | 1 | 375.20 | 23.04 | 29.38 |
 | 512 | 4 | 1126.37 | 26.54 | 65.63 |
 | 8192 | 32 | 74733.91 | 513.86 | 7.06 |
+
+## TP4 FP8 阶段实测
+
+与 BF16 使用相同的 GPU 0–3 和输入种子。512 token、并发 1 时，FP8 平均 TTFT 为 319.55 ms，平均 TPOT 为 59.50 ms，吞吐为 14.79 tokens/s。该点的 TPOT 约为 BF16 的 2.58 倍。量化配置保留 BF16 TP 通信，并在每个线性层上动态计算输入缩放。阶段剖析待量化输入处理和通信各自的成本。[FP8 全矩阵 CSV](../benchmarks/raw/baseline/matrix/tp4-fp8/summary.csv) [量化记录](../benchmarks/raw/baseline/matrix/tp4-fp8/quantization.log)
 
 ## 已记录的异常
 

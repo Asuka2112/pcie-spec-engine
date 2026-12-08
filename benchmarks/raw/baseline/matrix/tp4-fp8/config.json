@@ -1,0 +1,38 @@
+{
+  "model": "Qwen2.5-32B-Instruct",
+  "output": "benchmarks/raw/baseline/matrix/tp4-fp8",
+  "tp": 4,
+  "dp": 1,
+  "precision": "fp8",
+  "batches": [
+    1,
+    4,
+    16,
+    32
+  ],
+  "contexts": [
+    512,
+    2048,
+    8192
+  ],
+  "graph": 0,
+  "repeats": 1,
+  "seed": 3538,
+  "output_tokens": 32,
+  "port": 31948,
+  "memory_ratio": 0.87,
+  "startup_timeout": 600,
+  "request_timeout": 600,
+  "disable_pynccl": false,
+  "nsys": null,
+  "wait_seconds": 1800,
+  "devices": null,
+  "worker": true,
+  "gpu_indices": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "nccl_p2p_disable": "1"
+}

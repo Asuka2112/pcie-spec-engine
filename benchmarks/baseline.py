@@ -70,8 +70,8 @@ def start_server(args, rank_mask: str, port: int, replica: int, stack: ExitStack
         command.append("--disable-pynccl")
     if args.nsys:
         command = [
-            args.nsys, "profile", "--trace=cuda,nvtx,osrt", "--sample=none",
-            "--cpuctxsw=none", "--trace-fork-before-exec=true",
+            args.nsys, "profile", "--trace=cuda,nvtx", "--sample=none",
+            "--cpuctxsw=none",
             "-o", str(args.output / f"replica-{replica}"), *command,
         ]
     log = stack.enter_context((args.output / f"replica-{replica}.log").open("w"))
