@@ -1,6 +1,6 @@
 # Phase 4 · 双融合算子与 Roofline 分析
 
-在 RTX 4090 上验证了 Triton 树掩码 Paged Attention 与 Residual + RMSNorm + FP8 两个算子。32B TP4、512 token、并发 1 的算子集成对照中，平均 TPOT 从 47.70 ms 降到 41.45 ms，输出吞吐从 12.57 增至 13.54 tokens/s。并发 4 和 16 下收益很小，个别指标下降。融合 FP8 路径用独立开关控制。
+在 RTX 4090 上验证了 Triton 树掩码 Paged Attention 与 Residual + RMSNorm + FP8 两个算子。32B TP4、512 token、并发 1 的算子集成对照中，平均 TPOT 从 47.70 ms 降到 41.45 ms，输出吞吐从 12.57 增至 13.54 tokens/s。并发 4 和 16 的延迟及吞吐变化在 1.5% 内。融合 FP8 路径用独立开关控制。
 
 ## 实现与正确性
 
@@ -15,7 +15,7 @@
 | 算子和形状 | PyTorch μs | 优化对照 μs | Triton μs | Triton 相对 PyTorch | Triton 有效逻辑 GB/s |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Tree B1 · 前缀 512 · 13 节点 | 46.72 | FlashInfer 20.99 | 14.27 | 3.27× | 42.48 |
-| Tree B4 · 前缀 512 · 13 节点 | 164.35 | FlashInfer 20.35 | 13.82 | 11.89× | 175.39 |
+| Tree B4 · 前缀 512 · 13 节点 | 164.35 | FlashInfer 20.35 | 13.82 | 11.89× | 175.44 |
 | Tree B4 · 前缀 2048 · 13 节点 | 351.30 | FlashInfer 25.15 | 45.82 | 7.67× | 190.76 |
 | Tree B4 · 前缀 8192 · 13 节点 | 1431.17 | FlashInfer 46.53 | 174.46 | 8.20× | 194.91 |
 | Norm B4 · 1 行/样本 · H5120 | 26.30 | CUDA C++ 5.76 | 2.30 | 11.42× | 66.67 |
@@ -24,7 +24,7 @@
 
 `ncu` 返回 `ERR_NVGPUCTRPERM`。使用 CUDA Event 计时和 PyTorch Profiler 的 CUDA Activity 检查 launch 序列，未改共享机器权限。Profiler 的 CPU 和 Device 区间包含单独的 eager 样本，表格采用独立 Graph 中位数。见 [ncu 日志](../benchmarks/raw/kernels/ncu.log)、[Profiler 统计](../benchmarks/raw/kernels/microbench/torch_profile_summary.json)、[Profiler 时间线](../benchmarks/raw/kernels/microbench/torch_profile_trace.json)。
 
-Roofline 用最少逻辑字节数除以实测耗时。Attention 的工作量以有效 QK/PV 的 FMA 数计，B4/512/13 的算术强度约 59 FLOP/B，低于 4090 的 BF16 稠密 Tensor Core 理论折点 328 FLOP/B（330.3 TFLOP/s ÷ 1008 GB/s）。该形状的逻辑速率约为显存标称峰值的 17.4%。真实 DRAM 流量还受 GQA 重用、L2、掩码填充和实际内核指令影响。长前缀依次遍历 K/V tile 的时间增长明显，FlashInfer 在 8192 token 样本更快。归一化的近似强度是 1 FLOP/B，重复访问同一输入能从 L2 获益，逻辑字节速率可超过显存理论峰值。表中的 GB/s 和比值均以逻辑字节计算。 [NVIDIA Ada 白皮书](https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf#page=30)
+Roofline 用最少逻辑字节数除以实测耗时。Attention 的工作量以有效 QK/PV 的 FMA 数计，B4/512/13 的算术强度约 56.6 FLOP/B，低于 4090 的 BF16 稠密 Tensor Core 理论折点 328 FLOP/B（330.3 TFLOP/s ÷ 1008 GB/s）。该形状的逻辑速率约为显存标称峰值的 17.4%。真实 DRAM 流量还受 GQA 重用、L2、掩码填充和实际内核指令影响。长前缀依次遍历 K/V tile 的时间增长明显，FlashInfer 在 8192 token 样本更快。归一化的近似强度是 1 FLOP/B，重复访问同一输入能从 L2 获益，逻辑字节速率可超过显存理论峰值。表中的 GB/s 和比值均以逻辑字节计算。 [NVIDIA Ada 白皮书](https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf#page=30)
 
 ## 端到端对照
 

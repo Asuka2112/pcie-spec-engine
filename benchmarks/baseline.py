@@ -168,6 +168,17 @@ async def measure_matrix(args, ports, processes):
                                for port, process in zip(ports, processes, strict=True)))
         await asyncio.gather(*(measure_request(client, port, [1001] * 32, 4, replica)
                                for replica, port in enumerate(ports)))
+        if args.warmup_context:
+            warm_rng = random.Random(args.seed ^ 0xBEEF)
+            for batch in args.batches:
+                await asyncio.gather(*(
+                    measure_request(
+                        client, ports[i % len(ports)],
+                        [warm_rng.randrange(1000, 40000) for _ in range(args.warmup_context)],
+                        4, i,
+                    )
+                    for i in range(batch)
+                ))
         if args.abort_smoke:
             for port in ports:
                 await cancel_request(client, port, [3001] * min(args.contexts), args.output_tokens)
@@ -194,6 +205,7 @@ async def measure_matrix(args, ports, processes):
 def monitor_gpus(indices, output, stop):
     fields = ("index", "memory.used", "utilization.gpu", "temperature.gpu",
               "pcie.link.gen.current", "pcie.link.width.current")
+    fields += ("clocks.current.sm", "clocks.current.memory", "power.draw")
     with (output / "gpus.jsonl").open("x") as raw:
         while not stop.is_set():
             snapshot = subprocess.run(
@@ -262,6 +274,8 @@ def main():
     parser.add_argument("--request-timeout", type=float, default=600)
     parser.add_argument("--disable-pynccl", action="store_true")
     parser.add_argument("--shared-prefix-tokens", type=int, default=0)
+    parser.add_argument("--warmup-context", type=int, default=0,
+                        help="Warm each client concurrency at this prompt length before measurement.")
     parser.add_argument("--abort-smoke", action="store_true")
     parser.add_argument("--nsys", metavar="EXECUTABLE")
     parser.add_argument("--wait-seconds", type=int, default=0)
@@ -275,6 +289,8 @@ def main():
         parser.error("Use 1–4 GPUs, at least 2 output tokens, and at least 1 repeat.")
     if not 0 <= args.shared_prefix_tokens < min(args.contexts):
         parser.error("The shared prefix must be shorter than every input context.")
+    if not 0 <= args.warmup_context <= max(args.contexts):
+        parser.error("Warmup context must fit the configured context range.")
     if args.worker:
         worker(args)
         return 0

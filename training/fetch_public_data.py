@@ -14,11 +14,11 @@ RAW = "https://raw.githubusercontent.com"
 SOURCES = {
     "ultrachat_train.json": HF + "&split=train_sft&offset=0&length=100",
     "ultrachat_test.json": HF + "&split=test_sft&offset=0&length=32",
-    "mbpp.jsonl": RAW + "/google-research/google-research/master/mbpp/mbpp.jsonl",
-    "gsm8k_train.jsonl": RAW + "/openai/grade-school-math/master/grade_school_math/data/train.jsonl",
-    "gsm8k_test.jsonl": RAW + "/openai/grade-school-math/master/grade_school_math/data/test.jsonl",
-    "humaneval.jsonl.gz": RAW + "/openai/human-eval/master/data/HumanEval.jsonl.gz",
-    "mtbench.jsonl": RAW + "/lm-sys/FastChat/main/fastchat/llm_judge/data/mt_bench/question.jsonl",
+    "mbpp.jsonl": RAW + "/google-research/google-research/cd1487a47bbe6d08ab025cd7a522ca3da0c79a58/mbpp/mbpp.jsonl",
+    "gsm8k_train.jsonl": RAW + "/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data/train.jsonl",
+    "gsm8k_test.jsonl": RAW + "/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data/test.jsonl",
+    "humaneval.jsonl.gz": RAW + "/openai/human-eval/b9453e8f1865df0a0057a1383767caa400acfbcf/data/HumanEval.jsonl.gz",
+    "mtbench.jsonl": RAW + "/lm-sys/FastChat/587d5cfa1609a43d192cedb8441cac3c17db105d/fastchat/llm_judge/data/mt_bench/question.jsonl",
 }
 
 
