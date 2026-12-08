@@ -1,0 +1,14 @@
+[
+  {
+    "model": "Qwen2.5-14B-Instruct",
+    "status": "present",
+    "index_sha256": "46627f7a9e851d9cede6a7a4c49999082148ced9c22d2b9cfaaa5ba8b65dc68f",
+    "missing_shards": [],
+    "shard_count": 8,
+    "total_bytes": 29540134000
+  },
+  {
+    "model": "Qwen2.5-32B-Instruct",
+    "status": "unavailable"
+  }
+]

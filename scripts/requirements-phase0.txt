@@ -1,0 +1,12 @@
+# Torch is installed from the CUDA 12.6 wheel index before these packages.
+torch==2.8.0+cu126
+transformers==4.57.3
+flashinfer-python==0.5.3
+sgl-kernel==0.3.17.post1
+quack-kernels==0.2.7
+nvidia-cutlass-dsl==4.4.2
+apache-tvm-ffi==0.1.9
+tilelang==0.1.9
+datasets==4.4.1
+modelscope==1.31.0
+pytest==8.4.2
