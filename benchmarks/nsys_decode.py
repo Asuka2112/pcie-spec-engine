@@ -2,7 +2,7 @@
 """Attribute decode CUDA work via NVTX and CUDA launch correlations."""
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import csv
 import json
 from pathlib import Path
@@ -43,6 +43,20 @@ FROM CUPTI_ACTIVITY_KIND_KERNEL k JOIN StringIds s ON s.id = k.shortName
 """
 
 
+def union_host_ns(runtime, *, launches_only=False):
+    by_thread = defaultdict(list)
+    for _, _, thread, start, end, name in runtime:
+        if not launches_only or "launch" in name.lower():
+            by_thread[thread].append((start, end))
+    total = 0
+    for intervals in by_thread.values():
+        active_end = 0
+        for start, end in sorted(intervals):
+            total += max(0, end - max(start, active_end))
+            active_end = max(active_end, end)
+    return total
+
+
 def attribute(sqlite_path: Path):
     with sqlite3.connect(sqlite_path) as db:
         ranges = db.execute(NVTX_SQL).fetchall()
@@ -60,8 +74,8 @@ def attribute(sqlite_path: Path):
     if not ranges or not runtime or not count:
         raise ValueError("The capture does not contain correlated decode NVTX and CUDA kernel events.")
     cpu_range = sum(end - start for start, end, _ in ranges)
-    cpu_api = sum(end - start for _, _, _, start, end, _ in runtime)
-    cpu_launch = sum(end - start for _, _, _, start, end, name in runtime if "launch" in name.lower())
+    cpu_api = union_host_ns(runtime)
+    cpu_launch = union_host_ns(runtime, launches_only=True)
     total = sum(by_device.values())
     families = sorted({family for _, family in by_device})
     return {

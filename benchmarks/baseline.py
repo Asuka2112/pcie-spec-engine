@@ -41,13 +41,13 @@ def percentile(values: list[float], fraction: float) -> float:
     return sorted_values[lower] * (1 - weight) + sorted_values[upper] * weight
 
 
-def kill_server(process: subprocess.Popen) -> None:
+def kill_server(process: subprocess.Popen, report_timeout: int) -> None:
     try:
         os.killpg(process.pid, signal.SIGINT)
     except ProcessLookupError:
         return
     try:
-        process.wait(timeout=30)
+        process.wait(timeout=report_timeout)
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGKILL)
         process.wait(timeout=10)
@@ -84,7 +84,7 @@ def start_server(args, rank_mask: str, port: int, replica: int, stack: ExitStack
     process = subprocess.Popen(
         command, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
     )
-    stack.callback(kill_server, process)
+    stack.callback(kill_server, process, 180 if args.nsys else 30)
     return process
 
 

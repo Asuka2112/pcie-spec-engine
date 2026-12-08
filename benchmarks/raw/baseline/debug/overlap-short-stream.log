@@ -1,0 +1,6 @@
+[2026-12-08|19:48:57|FrontendAPI] DEBUG    Received generate request prompt=[1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001] max_tokens=4 ignore_eos=True temperature=0.0 return_token_ids=True
+        1001, 1001, 1001, 1001, 1001, 1001, 1001, 1001], dtype=torch.int32), sampling_params=SamplingParams(temperature=0.0, top_k=-1, top_p=1.0, ignore_eos=True, max_tokens=4))
+[2026-12-08|19:48:58|core|rank=0] DEBUG    Replying to tokenizer: 1 messages
+[2026-12-08|19:48:58|core|rank=0] DEBUG    Replying to tokenizer: 1 messages
+[2026-12-08|19:48:58|core|rank=0] DEBUG    Replying to tokenizer: 1 messages
+[2026-12-08|19:48:58|FrontendAPI] DEBUG    Finished streaming response for user 0

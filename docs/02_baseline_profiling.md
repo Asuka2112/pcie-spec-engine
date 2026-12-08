@@ -1,6 +1,6 @@
 # Phase 1 · 基线与 Nsight Systems
 
-**验收进行中。** 32B BF16 已完成四卡模型加载，冷启动和 rank 就绪问题正在验证。完整矩阵与 Nsight 数据待实测。
+**验收进行中。** 32B、TP4、BF16 的 12 组正式矩阵已完成。FP8 配置和 Nsight GPU 事件归因仍在运行。
 
 ## 实验配置
 
@@ -22,7 +22,19 @@ FP8 模式逐层在 GPU 上量化 CPU 侧切分后的权重。非线性层、词
 - P95 与 P99 从组内原始请求延迟计算。GPU 显存峰值为 NVML 采样中观测到的峰值。
 - Nsight 用 NVTX 的 `minisgl:decode` 阶段、主机线程和 CUDA correlation ID 关联 GPU 核。GPU 各类别时间按核时长累计。CPU 侧分别记录 NVTX 范围时长、CUDA API 用时、发射 API 用时以及标记范围内 CUDA API 之外的时间。后者同时覆盖 Python、C++ 调度和其他 CPU 工作。序列化进程 ID 与关联字段用法见 [Nsight Systems 分析指南](https://docs.nvidia.com/nsight-systems/AnalysisGuide/)。
 
+## BF16 阶段实测
+
+同一组 GPU 0–3，关闭 CUDA Graph，使用原生重叠调度。每个配置完成一轮。以下节选自 [全部 12 组 CSV](../benchmarks/raw/baseline/matrix/tp4-bf16/summary.csv)。[逐请求时间戳](../benchmarks/raw/baseline/matrix/tp4-bf16/requests.jsonl)
+
+| 输入长度 | 并发 | 平均 TTFT（ms） | 平均 TPOT（ms） | 输出吞吐（tokens/s） |
+| --- | --- | --- | --- | --- |
+| 512 | 1 | 375.20 | 23.04 | 29.38 |
+| 512 | 4 | 1126.37 | 26.54 | 65.63 |
+| 8192 | 32 | 74733.91 | 513.86 | 7.06 |
+
 ## 已记录的异常
 
 - 在第一次冷启动预填充时，45 秒客户端超时触发取消。随后原生调度器报 `free_pages(72475) + cache_pages(6) != num_pages(72475)`。已保留 [原始日志摘录](../benchmarks/raw/baseline/debug/cold-start-abort.log)。正式计时前执行独立 warmup。
-- 压测器在就绪接口可用后立即提交请求，TP rank 0 的 Gloo 广播等待超时。已实现 ZeroMQ 订阅握手，并通过了三订阅者首条消息送达的 CPU 测试。端到端复测等待四张空闲卡。[原始错误](../benchmarks/raw/baseline/debug/first-request-gloo.log)
+- 压测器在就绪接口可用后立即提交请求，TP rank 0 的 Gloo 广播等待超时。已实现 ZeroMQ 订阅握手，并通过了三订阅者首条消息送达的 CPU 测试。复测中四卡服务即时接收了首条请求。[原始错误](../benchmarks/raw/baseline/debug/first-request-gloo.log)
+- 四卡复测中，重叠调度在 GPU 预先完成最后一轮时提前结束了主机端流，4 token 请求只返回了 3 个。已按主机确认的 token 长度判定结束，回归测试和正式 BF16 矩阵通过。[服务日志](../benchmarks/raw/baseline/debug/overlap-short-stream.log)
+- Nsight Systems 2023.4.4 转换 32B TP4 的 CUDA 追踪时出现事件顺序错误。已在项目目录安装官方 2025.4.1 CLI 并排队复测。[导入错误日志](../benchmarks/raw/baseline/debug/nsys-import-order.log) [NVIDIA CLI 安装文档](https://docs.nvidia.com/nsight-systems/InstallationGuide/)

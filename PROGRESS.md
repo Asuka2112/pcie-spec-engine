@@ -17,9 +17,9 @@
 
 ## Phase 1 · 原生基线与 Nsight
 
-**进行中，等待空闲卡。** 四卡 32B BF16 模型已成功加载。正式端到端实测等待至少四张卡同时满足空闲阈值。
+**进行中。** 四卡 32B BF16 正式矩阵 12 组均已完成。FP8 矩阵与新版 Nsight 复测仍在进行。
 
 - 完成 BF16、FP8 与 TP2 + DP2 的基线入口、逐 token 数据采集、汇总和 Nsight 关联代码。
-- 已保留冷启动请求取消导致 KV 页账目错误，以及 TP 首次广播 Gloo 超时的实际日志。已为后者加入 ZeroMQ 订阅握手，三订阅者 CPU 测试验证通过。见 [基线与 Nsight](docs/02_baseline_profiling.md)。
+- 已保留冷启动请求取消导致 KV 页账目错误，以及 TP 首次广播 Gloo 超时的实际日志。已为后者加入 ZeroMQ 订阅握手，CPU 测试及四卡服务复测通过。已修复重叠调度早停，正式 BF16 实验验证返回了完整长度的 token 流。见 [基线与 Nsight](docs/02_baseline_profiling.md)。
 
 Phase 2–5 依次等待各前置门禁。
