@@ -2,7 +2,7 @@
 
 项目以 Qwen2.5-Instruct 和 Mini-SGLang 为起点，目标是在无 NVLink 的 RTX 4090 服务器上连接 Draft Head 训练、树形验证与融合算子，并保留可复现的原始实验数据。
 
-Phase 0 已通过，当前处于 Phase 1。[项目进度](PROGRESS.md)记录各阶段验收状态。[硬件报告](docs/01_hardware_profile.md)包含服务器拓扑和原始采集记录。
+Phase 0–1 已通过，当前处于 Phase 2。[项目进度](PROGRESS.md)记录各阶段验收状态。[硬件报告](docs/01_hardware_profile.md)包含服务器拓扑和原始采集记录。
 
 以下命令在目标 Linux 服务器复现环境验证。
 

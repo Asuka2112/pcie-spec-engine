@@ -1,0 +1,34 @@
+{
+  "model": "Qwen2.5-32B-Instruct",
+  "output": "benchmarks/raw/baseline/tp4-bf16-profile-2025",
+  "tp": 4,
+  "dp": 1,
+  "precision": "bf16",
+  "batches": [
+    1,
+    4
+  ],
+  "contexts": [
+    512
+  ],
+  "graph": 0,
+  "repeats": 1,
+  "seed": 3538,
+  "output_tokens": 20,
+  "port": 32016,
+  "memory_ratio": 0.87,
+  "startup_timeout": 600,
+  "request_timeout": 600,
+  "disable_pynccl": false,
+  "nsys": "<project>/.cache/nsight-cli/extracted/opt/nvidia/nsight-systems-cli/2025.4.1/target-linux-x64/nsys",
+  "wait_seconds": 1800,
+  "devices": null,
+  "worker": true,
+  "gpu_indices": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "nccl_p2p_disable": "1"
+}

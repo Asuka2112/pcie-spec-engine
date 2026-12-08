@@ -1,0 +1,42 @@
+{
+  "decode_nvtx_ranges": 164,
+  "decode_cuda_runtime_calls": 332352,
+  "decode_cuda_kernels": 136576,
+  "decode_host_range_ms_sum_per_rank": 5999.703539,
+  "decode_host_cuda_api_ms_sum_per_rank": 2078.028042,
+  "decode_host_launch_api_ms_sum_per_rank": 1377.037629,
+  "decode_host_outside_cuda_api_ms_sum_per_rank": 3921.675497,
+  "cuda_kernel_ms_sum_per_gpu": 4912.053983,
+  "kernel_family_pct": {
+    "attention": 1.8246357289677204,
+    "gemm": 59.16297803439674,
+    "nccl": 37.47010102840721,
+    "other": 1.5422852082283396
+  },
+  "kernel_ms_by_device": {
+    "0": {
+      "attention": 22.489487,
+      "gemm": 726.669927,
+      "nccl": 513.010754,
+      "other": 18.988077
+    },
+    "1": {
+      "attention": 22.602138,
+      "gemm": 726.94578,
+      "nccl": 460.593731,
+      "other": 19.17206
+    },
+    "2": {
+      "attention": 22.31485,
+      "gemm": 726.095716,
+      "nccl": 572.654017,
+      "other": 18.697619
+    },
+    "3": {
+      "attention": 22.220617,
+      "gemm": 726.405996,
+      "nccl": 294.293088,
+      "other": 18.900126
+    }
+  }
+}

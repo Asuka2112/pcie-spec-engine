@@ -14,7 +14,7 @@ def test_kernel_correlation_preserves_rank_and_decode_scope(tmp_path):
             );
             CREATE TABLE CUPTI_ACTIVITY_KIND_KERNEL (
                 start INTEGER, end INTEGER, globalPid INTEGER,
-                correlationId INTEGER, shortName INTEGER, deviceId INTEGER
+                correlationId INTEGER, shortName INTEGER, demangledName INTEGER, deviceId INTEGER
             );
             INSERT INTO StringIds VALUES
                 (1, 'cudaLaunchKernel'), (2, 'ncclAllReduce'), (3, 'gemm'), (4, 'minisgl:decode');
@@ -24,7 +24,7 @@ def test_kernel_correlation_preserves_rank_and_decode_scope(tmp_path):
             INSERT INTO CUPTI_ACTIVITY_KIND_RUNTIME VALUES
                 (10, 12, 16777217, 1, 1), (10, 12, 33554433, 1, 1);
             INSERT INTO CUPTI_ACTIVITY_KIND_KERNEL VALUES
-                (13, 80, 16777216, 1, 2, 0), (13, 99, 33554432, 1, 3, 1);
+                (13, 80, 16777216, 1, 2, NULL, 0), (13, 99, 33554432, 1, 3, NULL, 1);
         """)
     stats, names = attribute(path)
     assert stats["decode_cuda_kernels"] == 1

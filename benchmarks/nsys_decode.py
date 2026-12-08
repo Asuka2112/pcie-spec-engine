@@ -14,7 +14,10 @@ def kernel_family(name):
     name = name.lower()
     if "nccl" in name:
         return "nccl"
-    if any(fragment in name for fragment in ("attention", "prefillwithkv", "decodewithkv", "fmha")):
+    if any(fragment in name for fragment in (
+        "attention", "prefillwithpagedkv", "decodewithpagedkv", "fmha",
+        "mergestateskernel", "store_kv_cache",
+    )):
         return "attention"
     if any(fragment in name for fragment in ("gemm", "matmul", "cublas", "gemv")):
         return "gemm"
@@ -27,19 +30,20 @@ FROM NVTX_EVENTS n LEFT JOIN StringIds s ON s.id = n.textId
 WHERE COALESCE(n.text, s.value) = 'minisgl:decode' AND n.end > n.start
 """
 
-CUDA_RUNTIME_SQL = f"""
-WITH decode AS ({NVTX_SQL})
+CUDA_RUNTIME_SQL = """
 SELECT r.rowid, r.correlationId, r.globalTid, r.start, r.end, s.value
 FROM CUPTI_ACTIVITY_KIND_RUNTIME r JOIN StringIds s ON s.id = r.nameId
 WHERE EXISTS (
-    SELECT 1 FROM decode d
+    SELECT 1 FROM decode_ranges d
     WHERE r.globalTid = d.globalTid AND r.start >= d.start AND r.end <= d.end
 )
 """
 
 CUDA_KERNEL_SQL = """
-SELECT k.deviceId, k.globalPid, k.correlationId, k.start, k.end, s.value
-FROM CUPTI_ACTIVITY_KIND_KERNEL k JOIN StringIds s ON s.id = k.shortName
+SELECT k.deviceId, k.globalPid, k.correlationId, k.start, k.end, COALESCE(d.value, s.value)
+FROM CUPTI_ACTIVITY_KIND_KERNEL k
+JOIN StringIds s ON s.id = k.shortName
+LEFT JOIN StringIds d ON d.id = k.demangledName
 """
 
 
@@ -59,7 +63,9 @@ def union_host_ns(runtime, *, launches_only=False):
 
 def attribute(sqlite_path: Path):
     with sqlite3.connect(sqlite_path) as db:
-        ranges = db.execute(NVTX_SQL).fetchall()
+        db.execute("CREATE TEMP TABLE decode_ranges AS " + NVTX_SQL)
+        db.execute("CREATE INDEX decode_thread_end ON decode_ranges(globalTid, end, start)")
+        ranges = db.execute("SELECT start, end, globalTid FROM decode_ranges").fetchall()
         runtime = db.execute(CUDA_RUNTIME_SQL).fetchall()
         keys = {(tid >> 24, correlation) for _, correlation, tid, *_ in runtime}
         by_device = Counter()
@@ -100,10 +106,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path)
     parser.add_argument("--nsys", default="nsys")
+    parser.add_argument("--existing-sqlite", action="store_true")
     args = parser.parse_args()
     sqlite_path = args.trace.with_suffix(".sqlite")
-    subprocess.run([args.nsys, "export", "--type=sqlite", "--force-overwrite=true",
-                    "--output", str(sqlite_path), str(args.trace)], check=True)
+    if not args.existing_sqlite:
+        subprocess.run([args.nsys, "export", "--type=sqlite", "--force-overwrite=true",
+                        "--output", str(sqlite_path), str(args.trace)], check=True)
     summary, kernels = attribute(sqlite_path)
     (args.trace.parent / "decode_profile.json").write_text(json.dumps(summary, indent=2) + "\n")
     with (args.trace.parent / "decode_kernels.csv").open("w") as handle:
