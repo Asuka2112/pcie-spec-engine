@@ -1,0 +1,22 @@
+{
+  "counts": {
+    "chat/train": 96,
+    "chat/validation": 16,
+    "code/train": 128,
+    "code/validation": 16,
+    "math/train": 128,
+    "math/validation": 16,
+    "chat/evaluation": 8,
+    "code/evaluation": 8,
+    "math/evaluation": 8
+  },
+  "sha256": {
+    "gsm8k_test.jsonl": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14",
+    "gsm8k_train.jsonl": "17f347dc51477c50d4efb83959dbb7c56297aba886e5544ee2aaed3024813465",
+    "humaneval.jsonl.gz": "b796127e635a67f93fb35c04f4cb03cf06f38c8072ee7cee8833d7bee06979ef",
+    "mbpp.jsonl": "ccf64ceae9c5403bf50a044cb6d505bfd2a2963ee58338ba268fd65beab92a9f",
+    "mtbench.jsonl": "119565adbab82227089cefdb44c8d7e2cf04dc0a0ec233634c82e7d4e2a944f7",
+    "ultrachat_test.json": "f8d63bc48850b9167e1120f6adcdbf8b5fc36dc343d243f13200eaab382e824a",
+    "ultrachat_train.json": "d5fdd9f8a66aea4016adf07ce1dd9aa1a3c548111e98a8ce63e2d909e0ade143"
+  }
+}
