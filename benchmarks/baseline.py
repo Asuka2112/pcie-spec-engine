@@ -222,6 +222,8 @@ def worker(args):
     configuration["draft_checkpoint"] = Path(draft).name if draft else None
     configuration["verify_graph"] = os.getenv("MINISGL_SPEC_GRAPH", "0") == "1"
     configuration["fp8_ring"] = os.getenv("MINISGL_FP8_COMM", "0") == "1"
+    configuration["triton_tree"] = os.getenv("MINISGL_TRITON_TREE", "0") == "1"
+    configuration["triton_fp8_norm"] = os.getenv("MINISGL_TRITON_FP8_NORM", "0") == "1"
     configuration["scheduling_mode"] = (
         "synchronous" if draft or os.getenv("MINISGL_DISABLE_OVERLAP_SCHEDULING") == "1" else "overlap"
     )

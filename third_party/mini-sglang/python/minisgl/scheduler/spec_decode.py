@@ -49,16 +49,25 @@ class SingleRequestVerifyGraph:
         device = decoder.device
         max_pages = decoder.engine.max_seq_len + batch.input_ids.numel()
         mask_bytes = (max_pages * batch.input_ids.numel() + 7) // 8
-        self.wrapper = BatchPrefillWithPagedKVCacheWrapper(
-            decoder.backend.float_workspace_buffer, kv_layout="NHD", backend="fa2",
-            use_cuda_graph=True,
-            qo_indptr_buf=torch.empty(2, dtype=torch.int32, device=device),
-            paged_kv_indptr_buf=torch.empty(2, dtype=torch.int32, device=device),
-            paged_kv_indices_buf=torch.empty(max_pages, dtype=torch.int32, device=device),
-            paged_kv_last_page_len_buf=torch.empty(1, dtype=torch.int32, device=device),
-            custom_mask_buf=torch.empty(mask_bytes, dtype=torch.uint8, device=device),
-            mask_indptr_buf=torch.empty(2, dtype=torch.int32, device=device),
-        )
+        self.wrapper = None
+        if batch.attn_metadata.tree_bits is not None:
+            metadata = copy(batch.attn_metadata)
+            metadata.indices = torch.empty(max_pages, dtype=torch.int32, device=device)
+            metadata.cu_seqlens_q_gpu = metadata.cu_seqlens_q_gpu.clone()
+            metadata.tree_kptr = metadata.tree_kptr.clone()
+            metadata.tree_bits = metadata.tree_bits.clone()
+            self.batch.attn_metadata = metadata
+        else:
+            self.wrapper = BatchPrefillWithPagedKVCacheWrapper(
+                decoder.backend.float_workspace_buffer, kv_layout="NHD", backend="fa2",
+                use_cuda_graph=True,
+                qo_indptr_buf=torch.empty(2, dtype=torch.int32, device=device),
+                paged_kv_indptr_buf=torch.empty(2, dtype=torch.int32, device=device),
+                paged_kv_indices_buf=torch.empty(max_pages, dtype=torch.int32, device=device),
+                paged_kv_last_page_len_buf=torch.empty(1, dtype=torch.int32, device=device),
+                custom_mask_buf=torch.empty(mask_bytes, dtype=torch.uint8, device=device),
+                mask_indptr_buf=torch.empty(2, dtype=torch.int32, device=device),
+            )
         self._replan(batch)
         with decoder.engine.ctx.forward_batch(self.batch):
             decoder.engine.model.forward()
@@ -71,6 +80,13 @@ class SingleRequestVerifyGraph:
 
     def _replan(self, batch):
         metadata = batch.attn_metadata
+        if self.wrapper is None:
+            stable = self.batch.attn_metadata
+            stable.indices[:len(metadata.indices)].copy_(metadata.indices)
+            stable.cu_seqlens_q_gpu.copy_(metadata.cu_seqlens_q_gpu)
+            stable.tree_kptr.copy_(metadata.tree_kptr)
+            stable.tree_bits.copy_(metadata.tree_bits)
+            return
         metadata.wrapper = self.wrapper
         metadata.disable_split_kv = True
         self.decoder.backend._initialize_metadata_once(metadata)
@@ -180,7 +196,10 @@ class SpecDecoder:
             torch.cat([committed[req.table_idx, :req.cached_len], temporary])
             for req, temporary in zip(requests, scratch, strict=True)
         ]
-        mask = torch.cat([ancestor_mask(req.cached_len, tree) for req, tree in zip(requests, trees, strict=True)])
+        custom = ENV.TRITON_TREE.value and max(query_lengths) <= 32
+        mask = None if custom else torch.cat(
+            [ancestor_mask(req.cached_len, tree) for req, tree in zip(requests, trees, strict=True)],
+        )
         batch = Batch(requests, "verify", draft_layers=self.layers)
         batch.padded_reqs = requests
         batch.input_ids = torch.tensor(
@@ -192,6 +211,16 @@ class SpecDecoder:
         )
         batch.out_loc = torch.cat(scratch)
         batch.attn_metadata = self._metadata(query_lengths, pages, mask=mask)
+        if custom:
+            from kernels.tree_attention import ancestor_bits
+
+            metadata = batch.attn_metadata
+            metadata.tree_bits = torch.tensor(
+                [bitmap for tree in trees for bitmap in ancestor_bits(tree)],
+                dtype=torch.int32, device=self.device,
+            )
+            metadata.tree_kptr = metadata.cu_seqlens_k_cpu.to(self.device, non_blocking=True)
+            metadata.tree_max_queries = max(query_lengths)
         if ENV.SPEC_GRAPH.value and query_lengths == [self.budget + 1]:
             if self.verify_graph is None:
                 self.verify_graph = SingleRequestVerifyGraph(self, batch)

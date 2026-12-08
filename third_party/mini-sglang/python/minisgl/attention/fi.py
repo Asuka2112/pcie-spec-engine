@@ -62,6 +62,9 @@ class FIMetadata(BaseAttnMetadata):
     initialized:        bool = False
     custom_mask:        torch.Tensor | None = None
     disable_split_kv:   bool = False
+    tree_bits:          torch.Tensor | None = None
+    tree_kptr:          torch.Tensor | None = None
+    tree_max_queries:   int = 0
     # fmt: on
 
     def __post_init__(self) -> None:
@@ -193,6 +196,16 @@ class FlashInferBackend(BaseAttnBackend):
 
         metadata = batch.attn_metadata
         assert isinstance(metadata, FIMetadata)
+        if metadata.tree_bits is not None:
+            from kernels.tree_attention import tree_paged_attention
+
+            self.kvcache.store_kv(k, v, batch.out_loc, layer_id)
+            keys = _flatten_cache(self.kvcache.k_cache(layer_id))[:, 0]
+            values = _flatten_cache(self.kvcache.v_cache(layer_id))[:, 0]
+            return tree_paged_attention(
+                q, keys, values, metadata.cu_seqlens_q_gpu, metadata.tree_kptr,
+                metadata.indices, metadata.tree_bits, max_queries=metadata.tree_max_queries,
+            )
         self._initialize_metadata_once(metadata)
         self.kvcache.store_kv(k, v, batch.out_loc, layer_id)
         kv_cache = (self.kvcache.k_cache(layer_id), self.kvcache.v_cache(layer_id))

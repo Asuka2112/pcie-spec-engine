@@ -50,6 +50,15 @@ class GatedMLP(BaseOP):
         return self.down_proj.forward(y)
 
 
+    @nvtx_annotate("MLPRowScaledFP8")
+    def forward_row_scaled_fp8(self, quant, scale, output_dtype):
+        from kernels.rmsnorm_fp8 import row_scaled_silu_and_mul
+
+        gate_up = self.gate_up_proj.forward_unit_activation_scale(quant, output_dtype)
+        y = row_scaled_silu_and_mul(gate_up, scale)
+        return self.down_proj.forward(y)
+
+
 class MoEMLP(BaseOP):
     def __init__(self, config: ModelConfig):
         self.experts = MoELayer(

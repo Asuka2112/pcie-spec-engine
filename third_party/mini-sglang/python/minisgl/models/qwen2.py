@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Tuple
 
 import torch
 from minisgl.core import get_global_ctx
+from minisgl.env import ENV
 from minisgl.layers import BaseOP, OPList, ParallelLMHead, RMSNormFused, VocabParallelEmbedding
 from minisgl.utils import nvtx_annotate
 
@@ -29,6 +30,7 @@ class Qwen2DecoderLayer(BaseOP):
         )
 
         self._layer_id = layer_id
+        self._use_silu = config.hidden_act == "silu"
 
     @nvtx_annotate("Layer_{}", layer_id_field="_layer_id")
     def forward(
@@ -36,8 +38,16 @@ class Qwen2DecoderLayer(BaseOP):
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         x, residual = self.input_layernorm.forward(x, residual)
         x = self.self_attn.forward(x)
-        x, residual = self.post_attention_layernorm.forward(x, residual)
-        x = self.mlp.forward(x)
+        if self._use_silu and ENV.TRITON_FP8_NORM.value and self.mlp.gate_up_proj.fp8_enabled:
+            from kernels.rmsnorm_fp8 import residual_rms_fp8
+
+            residual, quant, scale = residual_rms_fp8(
+                x, residual, self.post_attention_layernorm.weight, self.post_attention_layernorm.eps,
+            )
+            x = self.mlp.forward_row_scaled_fp8(quant, scale, x.dtype)
+        else:
+            x, residual = self.post_attention_layernorm.forward(x, residual)
+            x = self.mlp.forward(x)
         return x, residual
 
 

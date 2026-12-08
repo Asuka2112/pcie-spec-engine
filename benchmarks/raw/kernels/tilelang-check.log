@@ -1,0 +1,39 @@
+{"physical_indices": [0], "usable": 7}
+[01:17:18] : Fatal: InternalError: Check failed: (min_reg_num < INT64_MAX) is false: no available layout found
+
+2026-12-09 01:17:18  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:133): TileLang begins to compile kernel `norm` with `out_idx=[3, 4, 5]`
+Traceback (most recent call last):
+  File "<stdin>", line 9, in <module>
+  File "<project>/kernels/rmsnorm_fp8_tilelang.py", line 42, in tilelang_residual_rms_fp8
+    return _kernel(*x.shape, eps)(x, residual, weight)
+  File "<project>/.venv/lib/python3.10/site-packages/tilelang/jit/__init__.py", line 465, in __call__
+    kernel = self.compile(*args, **kwargs)
+  File "<project>/.venv/lib/python3.10/site-packages/tilelang/jit/__init__.py", line 395, in compile
+    kernel_result = compile(
+  File "<project>/.venv/lib/python3.10/site-packages/tilelang/jit/__init__.py", line 115, in compile
+    return cached(
+  File "<project>/.venv/lib/python3.10/site-packages/tilelang/cache/__init__.py", line 74, in cached
+    return _dispatch_map[execution_backend].cached(
+  File "<project>/.venv/lib/python3.10/site-packages/tilelang/cache/kernel_cache.py", line 345, in cached
+    kernel = JITKernel(
+  File "<project>/.venv/lib/python3.10/site-packages/tilelang/jit/kernel.py", line 136, in __init__
+    adapter = self._compile_and_create_adapter(func, out_idx)
+  File "<project>/.venv/lib/python3.10/site-packages/tilelang/jit/kernel.py", line 247, in _compile_and_create_adapter
+    artifact = tilelang.lower(
+  File "<project>/.venv/lib/python3.10/site-packages/tilelang/engine/lower.py", line 308, in lower
+    mod = LowerAndLegalize(mod, target)
+  File "<project>/.venv/lib/python3.10/site-packages/tilelang/engine/phase.py", line 191, in LowerAndLegalize
+    mod = tilelang.transform.LayoutInference()(mod)
+  File "<project>/.venv/lib/python3.10/site-packages/tilelang/3rdparty/tvm/python/tvm/ir/transform.py", line 167, in __call__
+    return _ffi_transform_api.RunPass(self, mod)
+  File "python/tvm_ffi/cython/function.pxi", line 929, in tvm_ffi.core.Function.__call__
+  File "<unknown>", line 0, in tvm::transform::Pass::operator()(tvm::IRModule) const
+  File "<unknown>", line 0, in tvm::transform::Pass::operator()(tvm::IRModule, tvm::transform::PassContext const&) const
+  File "<unknown>", line 0, in tvm::tir::transform::PrimFuncPassNode::operator()(tvm::IRModule, tvm::transform::PassContext const&) const
+  File "<unknown>", line 0, in tvm::tl::LayoutInferencer::Substitute(tvm::tir::PrimFunc, bool)
+  File "<unknown>", line 0, in tvm::tl::BufferUseDefCollector::Run()
+  File "<unknown>", line 0, in tvm::tl::BufferUseDefCollector::InferInFreeMode(tvm::ffi::Map<tvm::tir::Buffer, tvm::tl::Layout, void>&, tvm::ffi::Map<tvm::tir::Buffer, tvm::tl::Layout, void> const&)
+  File "<unknown>", line 0, in tvm::runtime::detail::LogFatal::~LogFatal()
+  File "<unknown>", line 0, in tvm::runtime::detail::LogFatalImpl(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+tvm.error.InternalError: Check failed: (min_reg_num < INT64_MAX) is false: no available layout found
+

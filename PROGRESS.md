@@ -32,6 +32,10 @@
 
 ## Phase 4 · 双融合算子
 
-**进行中。** 实现树掩码 paged attention 和残差、RMSNorm、动态 FP8 量化。
+**已通过。** 两个融合实现均接入 32B 推理引擎，RTX 4090 算子单测 12/12 通过。完成 108 条 Graph 微基准与 108 条 eager 微基准，并保留 PyTorch Profiler 轨迹。TileLang 布局推导失败，使用 CUDA C++ 作为独立对照。
 
-Phase 5 等待算子门禁。
+- 512 token 并发 1 的一次四卡对照中，TPOT 降低 13.10%，输出吞吐提升 7.70%。高并发收益有限。按行 FP8 与原生 FP8 的 336 个 token 匹配 275 个。见 [算子报告](docs/03_kernel_optimization.md)。
+
+## Phase 5 · 交错评估与交付
+
+**进行中。**

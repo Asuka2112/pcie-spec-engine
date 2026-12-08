@@ -41,6 +41,18 @@ class _LinearTPImpl(BaseOP):
         return output.reshape(*original_shape[:-1], self.local_output_size)
 
 
+    @property
+    def fp8_enabled(self) -> bool:
+        return self._fp8_scale is not None
+
+    def forward_unit_activation_scale(self, input_fp8: torch.Tensor, output_dtype: torch.dtype):
+        assert self._fp8_scale is not None and self.bias is None
+        unity = torch.ones_like(self._fp8_scale)
+        return torch._scaled_mm(
+            input_fp8, self.weight.T, scale_a=unity, scale_b=self._fp8_scale, out_dtype=output_dtype,
+        )
+
+
 class LinearReplicated(_LinearTPImpl):
     """
     Linear layer where weights are replicated (not sharded) across all TP ranks.

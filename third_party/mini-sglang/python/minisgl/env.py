@@ -75,6 +75,8 @@ class EnvClassSingleton:
     SPEC_GREEDY_MARGIN = EnvFloat(0.5)
     SPEC_STATS = EnvVar("", str)
     SPEC_GRAPH = EnvBool(False)
+    TRITON_TREE = EnvBool(False)
+    TRITON_FP8_NORM = EnvBool(False)
     FP8_COMM = EnvBool(False)
     PYNCCL_MAX_BUFFER_SIZE = EnvMem(1024**3)
 
