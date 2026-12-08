@@ -60,6 +60,8 @@ class FIMetadata(BaseAttnMetadata):
     dtype:              torch.dtype
     wrapper:            BatchPrefillWithPagedKVCacheWrapper | BatchDecodeWithPagedKVCacheWrapper
     initialized:        bool = False
+    custom_mask:        torch.Tensor | None = None
+    disable_split_kv:   bool = False
     # fmt: on
 
     def __post_init__(self) -> None:
@@ -147,11 +149,19 @@ class FlashInferBackend(BaseAttnBackend):
                 non_blocking=True,
             )
         else:
+            qptr = metadata.cu_seqlens_q_cpu
+            kptr = metadata.cu_seqlens_k_cpu
+            last = metadata.last_page_len_cpu
+            if metadata.custom_mask is not None:
+                # The CUDA segment_packbits kernel requires every mask indptr on CUDA.
+                qptr = metadata.cu_seqlens_q_gpu
+                kptr = kptr.to(self.device, non_blocking=True)
+                last = last.to(self.device, non_blocking=True)
             metadata.wrapper.plan(
-                qo_indptr=metadata.cu_seqlens_q_cpu,
-                paged_kv_indptr=metadata.cu_seqlens_k_cpu,
+                qo_indptr=qptr,
+                paged_kv_indptr=kptr,
                 paged_kv_indices=metadata.indices,
-                paged_kv_last_page_len=metadata.last_page_len_cpu,
+                paged_kv_last_page_len=last,
                 num_qo_heads=metadata.num_qo_heads,
                 num_kv_heads=metadata.num_kv_heads,
                 head_dim_qk=metadata.head_dim,
@@ -161,7 +171,9 @@ class FlashInferBackend(BaseAttnBackend):
                 q_data_type=metadata.dtype,
                 kv_data_type=metadata.dtype,
                 non_blocking=True,
-                causal=True,
+                causal=metadata.custom_mask is None,
+                custom_mask=metadata.custom_mask,
+                disable_split_kv=metadata.disable_split_kv,
             )
         self.last_event.record()
 

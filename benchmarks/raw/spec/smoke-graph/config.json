@@ -1,0 +1,31 @@
+{
+  "model": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "output": "benchmarks/raw/spec/smoke-graph",
+  "tp": 1,
+  "dp": 1,
+  "precision": "bf16",
+  "batches": [
+    1,
+    4
+  ],
+  "contexts": [
+    64
+  ],
+  "graph": 0,
+  "repeats": 1,
+  "seed": 3538,
+  "output_tokens": 12,
+  "port": 32123,
+  "memory_ratio": 0.87,
+  "startup_timeout": 600,
+  "request_timeout": 180.0,
+  "disable_pynccl": false,
+  "nsys": null,
+  "wait_seconds": 300,
+  "devices": null,
+  "worker": true,
+  "gpu_indices": [
+    0
+  ],
+  "nccl_p2p_disable": "1"
+}

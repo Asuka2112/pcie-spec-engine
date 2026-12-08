@@ -68,6 +68,14 @@ class EnvClassSingleton:
     FLASHINFER_USE_TENSOR_CORES = EnvOption()
     DISABLE_OVERLAP_SCHEDULING = EnvBool(False)
     LINEAR_FP8 = EnvBool(False)
+    SPEC_CHECKPOINT = EnvVar("", str)
+    SPEC_DEPTH = EnvInt(5)
+    SPEC_TOP_K = EnvInt(4)
+    SPEC_BUDGET = EnvInt(12)
+    SPEC_GREEDY_MARGIN = EnvFloat(0.5)
+    SPEC_STATS = EnvVar("", str)
+    SPEC_GRAPH = EnvBool(False)
+    FP8_COMM = EnvBool(False)
     PYNCCL_MAX_BUFFER_SIZE = EnvMem(1024**3)
 
     def __new__(cls):

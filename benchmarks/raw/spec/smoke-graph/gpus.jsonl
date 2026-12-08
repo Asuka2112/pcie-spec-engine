@@ -1,0 +1,16 @@
+{"unix_ns": 1796733280111724432, "index": "0", "memory.used": "18", "utilization.gpu": "0", "temperature.gpu": "33", "pcie.link.gen.current": "1", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733280888070805, "index": "0", "memory.used": "18", "utilization.gpu": "0", "temperature.gpu": "33", "pcie.link.gen.current": "1", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733281672277342, "index": "0", "memory.used": "18", "utilization.gpu": "0", "temperature.gpu": "33", "pcie.link.gen.current": "1", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733282447825152, "index": "0", "memory.used": "18", "utilization.gpu": "0", "temperature.gpu": "33", "pcie.link.gen.current": "1", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733283231466415, "index": "0", "memory.used": "18", "utilization.gpu": "0", "temperature.gpu": "33", "pcie.link.gen.current": "1", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733284018405072, "index": "0", "memory.used": "18", "utilization.gpu": "0", "temperature.gpu": "33", "pcie.link.gen.current": "1", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733284821352719, "index": "0", "memory.used": "18", "utilization.gpu": "0", "temperature.gpu": "33", "pcie.link.gen.current": "1", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733285607633208, "index": "0", "memory.used": "18", "utilization.gpu": "0", "temperature.gpu": "33", "pcie.link.gen.current": "1", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733286395959618, "index": "0", "memory.used": "428", "utilization.gpu": "1", "temperature.gpu": "34", "pcie.link.gen.current": "4", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733287183180404, "index": "0", "memory.used": "512", "utilization.gpu": "0", "temperature.gpu": "34", "pcie.link.gen.current": "4", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733287971326276, "index": "0", "memory.used": "21270", "utilization.gpu": "25", "temperature.gpu": "35", "pcie.link.gen.current": "4", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733288756997301, "index": "0", "memory.used": "21498", "utilization.gpu": "9", "temperature.gpu": "35", "pcie.link.gen.current": "4", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733289542903220, "index": "0", "memory.used": "21554", "utilization.gpu": "0", "temperature.gpu": "35", "pcie.link.gen.current": "4", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733290320440219, "index": "0", "memory.used": "21558", "utilization.gpu": "5", "temperature.gpu": "36", "pcie.link.gen.current": "4", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733291104035812, "index": "0", "memory.used": "21580", "utilization.gpu": "0", "temperature.gpu": "35", "pcie.link.gen.current": "4", "pcie.link.width.current": "16"}
+{"unix_ns": 1796733291891453248, "index": "0", "memory.used": "18", "utilization.gpu": "17", "temperature.gpu": "35", "pcie.link.gen.current": "4", "pcie.link.width.current": "16"}

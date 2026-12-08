@@ -101,6 +101,8 @@ def tokenize_worker(
                     batch_output = batch_output.data[0]
                 send_backend.put(batch_output)
             if len(abort_msg) > 0:
+                for msg in abort_msg:
+                    detokenize_manager.decode_map.pop(msg.uid, None)
                 batch_output = BatchBackendMsg(
                     data=[AbortBackendMsg(uid=msg.uid) for msg in abort_msg]
                 )

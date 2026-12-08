@@ -48,6 +48,50 @@ def grow_tree(head, features, root_token, *, depth, top_k, budget):
     return nodes
 
 
+@torch.inference_mode()
+def grow_trees(head, contexts, *, top_k, budget):
+    """Advance one best-first frontier entry per request in a single model step."""
+    if not contexts:
+        return []
+    if min(top_k, budget) < 1 or any(depth < 1 for _, _, depth in contexts):
+        raise ValueError("Tree limits must be positive.")
+    device = head.token_ids.device
+    roots = [token for _, token, _ in contexts]
+    trees = [[Node(token, -1, 0, 0.0)] for token in roots]
+    heaps = [[] for _ in contexts]
+    states = [[] for _ in contexts]
+    tie = itertools.count()
+    active = list(range(len(contexts)))
+    tokens = roots
+    hidden = head.initial_state(torch.stack([features for features, _, _ in contexts]))
+
+    while active:
+        next_state, logits = head.step(hidden, torch.tensor(tokens, device=device))
+        width = min(top_k, head.token_ids.numel())
+        values, indices = torch.log_softmax(logits.float(), dim=-1).topk(width, dim=-1)
+        scores = values.tolist()
+        guesses = head.token_ids[indices].tolist()
+        next_active, next_tokens, next_hidden = [], [], []
+        for row, request in enumerate(active):
+            nodes = trees[request]
+            index = len(states[request])
+            states[request].append(next_state[row])
+            if nodes[index].depth < contexts[request][2]:
+                for score, token in zip(scores[row], guesses[row], strict=True):
+                    priority = -(nodes[index].score + score)
+                    heapq.heappush(heaps[request], (priority, next(tie), index, token))
+            if heaps[request] and len(nodes) - 1 < budget:
+                score, _, source, token = heapq.heappop(heaps[request])
+                nodes.append(Node(token, source, nodes[source].depth + 1, -score))
+                next_active.append(request)
+                next_tokens.append(token)
+                next_hidden.append(states[request][source])
+        active, tokens = next_active, next_tokens
+        if active:
+            hidden = torch.stack(next_hidden)
+    return trees
+
+
 def verification_layout(prefix_length, nodes, *, dtype):
     if prefix_length < 1 or not nodes:
         raise ValueError("Verification requires a committed prefix and a root.")

@@ -52,6 +52,14 @@ class CacheManager:
             allocated = self._page_to_token(self._allocate(needed_pages))
             _write_page_table(self.page_table, allocated, allocation_info, self.page_size)
 
+    def allocate_verification(self, count: int) -> torch.Tensor:
+        assert self.page_size == 1
+        return self._allocate(count)
+
+    def free_verification(self, pages: torch.Tensor) -> None:
+        assert self.page_size == 1
+        self._free(pages)
+
     def cache_req(self, req: Req, *, finished: bool) -> None:
         # ==================================== valid cache region ====================================
         # [0, req.cached_len)                       This part is valid for attention kernel read/write.

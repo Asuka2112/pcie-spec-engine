@@ -1,0 +1,57 @@
+{"event": "prefill", "uid": 0, "reused_prefix_tokens": 0}
+{"uid": 0, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 0, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 0, "committed_pages": 1, "rejected_pages": 0, "drafted": 0, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": true, "verify_mode": "eager"}
+{"event": "prefill", "uid": 1, "reused_prefix_tokens": 0}
+{"uid": 1, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 1, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 1, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 1, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 1, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 1, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 1, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 1, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 1, "committed_pages": 2, "rejected_pages": 11, "drafted": 12, "accepted": 1, "canonical_rows": 1, "emitted": 2, "finished": false, "verify_mode": "eager"}
+{"uid": 1, "committed_pages": 1, "rejected_pages": 0, "drafted": 0, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": true, "verify_mode": "eager"}
+{"event": "prefill", "uid": 2, "reused_prefix_tokens": 0}
+{"event": "prefill", "uid": 3, "reused_prefix_tokens": 0}
+{"event": "prefill", "uid": 4, "reused_prefix_tokens": 0}
+{"event": "prefill", "uid": 5, "reused_prefix_tokens": 0}
+{"uid": 2, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 3, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 5, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 2, "committed_pages": 2, "rejected_pages": 11, "drafted": 12, "accepted": 1, "canonical_rows": 1, "emitted": 2, "finished": false, "verify_mode": "eager"}
+{"uid": 3, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 5, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 2, "committed_pages": 2, "rejected_pages": 11, "drafted": 12, "accepted": 1, "canonical_rows": 0, "emitted": 2, "finished": false, "verify_mode": "eager"}
+{"uid": 3, "committed_pages": 2, "rejected_pages": 11, "drafted": 12, "accepted": 1, "canonical_rows": 1, "emitted": 2, "finished": false, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 5, "committed_pages": 2, "rejected_pages": 11, "drafted": 12, "accepted": 1, "canonical_rows": 0, "emitted": 2, "finished": false, "verify_mode": "eager"}
+{"uid": 2, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 3, "committed_pages": 3, "rejected_pages": 10, "drafted": 12, "accepted": 2, "canonical_rows": 0, "emitted": 3, "finished": false, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 1, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 5, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 2, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 3, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 5, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 2, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 3, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 5, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 2, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 3, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 5, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 2, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 3, "committed_pages": 1, "rejected_pages": 0, "drafted": 0, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": true, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 5, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 2, "committed_pages": 1, "rejected_pages": 0, "drafted": 0, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": true, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 5, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 12, "drafted": 12, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": false, "verify_mode": "eager"}
+{"uid": 5, "committed_pages": 1, "rejected_pages": 0, "drafted": 0, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": true, "verify_mode": "eager"}
+{"uid": 4, "committed_pages": 1, "rejected_pages": 0, "drafted": 0, "accepted": 0, "canonical_rows": 0, "emitted": 1, "finished": true, "verify_mode": "eager"}

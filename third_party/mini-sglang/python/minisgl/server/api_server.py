@@ -140,7 +140,9 @@ class FrontendManager:
             await event.wait()
             event.clear()
 
-            pending = self.ack_map[uid]
+            pending = self.ack_map.get(uid)
+            if pending is None:
+                return
             self.ack_map[uid] = []
             ack = None
             for ack in pending:
@@ -148,8 +150,8 @@ class FrontendManager:
             if ack and ack.finished:
                 break
 
-        del self.ack_map[uid]
-        del self.event_map[uid]
+        self.ack_map.pop(uid, None)
+        self.event_map.pop(uid, None)
 
     async def stream_generate(self, uid: int, return_token_ids: bool = False):
         async for ack in self.wait_for_ack(uid):
@@ -158,8 +160,6 @@ class FrontendManager:
                 yield f"data: {payload}\n\n".encode()
             else:
                 yield f"data: {ack.incremental_output}\n".encode()
-            if ack.finished:
-                break
         yield "data: [DONE]\n".encode()
         logger.debug("Finished streaming response for user %s", uid)
 
@@ -179,9 +179,6 @@ class FrontendManager:
                 "choices": [{"delta": delta, "index": 0, "finish_reason": None}],
             }
             yield f"data: {json.dumps(chunk)}\n\n".encode()
-
-            if ack.finished:
-                break
 
         # send final finish_reason
         end_chunk = {

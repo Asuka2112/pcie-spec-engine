@@ -1,0 +1,1 @@
+RuntimeError: Check failed: input_indptr.device().device_type == kDLCUDA (1 vs. 2) : input_indptr must be a CUDA tensor

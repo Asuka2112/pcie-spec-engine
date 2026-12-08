@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, List
 
 import torch
 import torch.distributed as dist
+from minisgl.env import ENV
 
 if TYPE_CHECKING:
     from minisgl.distributed import DistributedInfo
@@ -46,6 +47,12 @@ class PyNCCLDistributedImpl(DistributedImpl):
     comm: PyNCCLCommunicator
 
     def all_reduce(self, x: torch.Tensor) -> torch.Tensor:
+        if ENV.FP8_COMM.value:
+            from .fp8_ring import fp8_ring_sum
+            from .info import get_tp_info
+
+            tp = get_tp_info()
+            return fp8_ring_sum(x, self.comm.exchange_bytes, tp.rank, tp.size)
         self.comm.all_reduce(x, "sum")
         return x
 

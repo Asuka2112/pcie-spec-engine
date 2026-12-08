@@ -160,6 +160,29 @@ public:
         /*stream=*/stream));
   }
 
+  auto exchange_bytes(tvm::ffi::TensorView output, tvm::ffi::TensorView input,
+                      int next, int previous) const -> void {
+    host::RuntimeCheck(input.device().device_type == kDLCUDA &&
+                           output.device().device_type == kDLCUDA,
+                       "NCCL byte buffers must be CUDA tensors");
+    host::RuntimeCheck(input.is_contiguous() && output.is_contiguous() &&
+                           input.dtype().code == kDLUInt && input.dtype().bits == 8 &&
+                           output.dtype().code == kDLUInt && output.dtype().bits == 8,
+                       "NCCL byte buffers must be contiguous uint8 tensors");
+    const auto count = static_cast<size_t>(input.shape().Product());
+    host::RuntimeCheck(output.shape().Product() == count, "NCCL byte buffer sizes disagree");
+    const auto stream = host::LaunchKernel::resolve_device(input.device());
+    NCCL_CHECK(::ncclGroupStart());
+    const auto send_status =
+        ::ncclSend(input.data_ptr(), count, ::ncclUint8, next, m_comm.get(), stream);
+    const auto recv_status =
+        ::ncclRecv(output.data_ptr(), count, ::ncclUint8, previous, m_comm.get(), stream);
+    const auto end_status = ::ncclGroupEnd();
+    NCCL_CHECK(send_status);
+    NCCL_CHECK(recv_status);
+    NCCL_CHECK(end_status);
+  }
+
   auto get_buffer() const -> void * { return m_sym_mem.get(); }
 
   TVM_FFI_DECLARE_OBJECT_INFO_FINAL("minisgl.NCCLWrapper", NCCLWrapper,
@@ -180,6 +203,7 @@ TVM_FFI_STATIC_INIT_BLOCK() {
       .def(refl::init<int, int, size_t, NCCLIDList>(), "__init__")
       .def("all_reduce", &NCCLWrapper::all_reduce)
       .def("all_gather", &NCCLWrapper::all_gather)
+      .def("exchange_bytes", &NCCLWrapper::exchange_bytes)
       .def("get_buffer", &NCCLWrapper::get_buffer);
 }
 

@@ -202,7 +202,7 @@ class Engine:
         assert torch.cuda.current_stream() == self.stream
         stage = "decode" if batch.is_decode else "prefill"
         with torch.cuda.nvtx.range(f"minisgl:{stage}"), self.ctx.forward_batch(batch):
-            if self.graph_runner.can_use_cuda_graph(batch):
+            if not batch.draft_layers and self.graph_runner.can_use_cuda_graph(batch):
                 logits = self.graph_runner.replay(batch)
             else:
                 logits = self.model.forward()

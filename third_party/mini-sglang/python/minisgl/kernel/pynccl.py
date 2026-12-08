@@ -19,6 +19,9 @@ if TYPE_CHECKING:
         @abstractmethod
         def all_gather(self, output: torch.Tensor, input: torch.Tensor) -> None: ...
         @abstractmethod
+        def exchange_bytes(self, output: torch.Tensor, input: torch.Tensor, next_rank: int,
+                           previous_rank: int) -> None: ...
+        @abstractmethod
         def get_buffer(self) -> int: ...
 
 else:

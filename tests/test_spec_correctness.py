@@ -45,3 +45,27 @@ def test_greedy_checker_can_recompute_a_packed_near_tie():
     )
     assert visited == [0]
     assert next_token == 2
+
+
+def test_batched_tree_matches_independent_best_first_frontiers():
+    from spec_engine.tree import grow_tree, grow_trees
+
+    class DeterministicHead:
+        token_ids = torch.arange(4)
+
+        @staticmethod
+        def initial_state(features):
+            return features
+
+        @staticmethod
+        def step(hidden, tokens):
+            updated = hidden + tokens[:, None] + 1
+            indices = torch.arange(4).expand(len(tokens), -1)
+            logits = -(indices - updated.to(torch.long) % 4).abs().float()
+            return updated, logits
+
+    head = DeterministicHead()
+    contexts = [(torch.tensor([0.0]), 1, 1), (torch.tensor([2.0]), 2, 4), (torch.tensor([1.0]), 0, 2)]
+    expected = [grow_tree(head, features, token, depth=depth, top_k=2, budget=7)
+                for features, token, depth in contexts]
+    assert grow_trees(head, contexts, top_k=2, budget=7) == expected

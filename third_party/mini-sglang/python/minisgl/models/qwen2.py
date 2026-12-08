@@ -58,8 +58,14 @@ class Qwen2Model(BaseOP):
     def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
         x = self.embed_tokens.forward(input_ids)
         residual: torch.Tensor | None = None
-        for layer in self.layers.op_list:
+        batch = get_global_ctx().batch
+        collected = []
+        for index, layer in enumerate(self.layers.op_list):
             x, residual = layer.forward(x, residual)
+            if index in batch.draft_layers:
+                collected.append(x + residual)
+        if collected:
+            batch.draft_features = torch.cat(collected, dim=-1)
         return self.norm.forward(x, residual)[0]
 
 

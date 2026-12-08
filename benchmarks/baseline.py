@@ -149,6 +149,18 @@ def summarize(requests):
     }
 
 
+async def cancel_request(client, port, prompt, output_tokens):
+    payload = {"prompt": prompt, "max_tokens": output_tokens, "temperature": 0.0,
+               "ignore_eos": True, "return_token_ids": True}
+    async with client.post(f"http://127.0.0.1:{port}/generate", json=payload) as response:
+        response.raise_for_status()
+        async for line in response.content:
+            if line.startswith(b"data: "):
+                response.close()
+                return
+    raise RuntimeError("Cancellation probe did not receive an initial token.")
+
+
 async def measure_matrix(args, ports, processes):
     timeout = aiohttp.ClientTimeout(total=args.request_timeout)
     async with aiohttp.ClientSession(timeout=timeout) as client:
@@ -156,11 +168,18 @@ async def measure_matrix(args, ports, processes):
                                for port, process in zip(ports, processes, strict=True)))
         await asyncio.gather(*(measure_request(client, port, [1001] * 32, 4, replica)
                                for replica, port in enumerate(ports)))
+        if args.abort_smoke:
+            for port in ports:
+                await cancel_request(client, port, [3001] * min(args.contexts), args.output_tokens)
+            await asyncio.sleep(0.3)
+            (args.output / "cancelled.json").write_text(json.dumps({"client_cancelled": len(ports)}) + "\n")
+        prefix = [6000 + i % 256 for i in range(args.shared_prefix_tokens)]
         with (args.output / "requests.jsonl").open("x") as raw:
             for context, batch, repeat in itertools.product(args.contexts, args.batches, range(args.repeats)):
                 seed = args.seed + 100000 * repeat + 10 * context + batch
                 rng = random.Random(seed)
-                prompts = [[rng.randrange(1000, 40000) for _ in range(context)] for _ in range(batch)]
+                prompts = [prefix + [rng.randrange(1000, 40000) for _ in range(context - len(prefix))]
+                           for _ in range(batch)]
                 requests = await asyncio.gather(*(
                     measure_request(client, ports[i % len(ports)], prompt, args.output_tokens, i)
                     for i, prompt in enumerate(prompts)
@@ -199,6 +218,13 @@ def worker(args):
     configuration["model"] = args.model.name.replace("___", ".")
     configuration["gpu_indices"] = [int(i) for i in indices]
     configuration["nccl_p2p_disable"] = os.getenv("NCCL_P2P_DISABLE", "1")
+    draft = os.getenv("MINISGL_SPEC_CHECKPOINT")
+    configuration["draft_checkpoint"] = Path(draft).name if draft else None
+    configuration["verify_graph"] = os.getenv("MINISGL_SPEC_GRAPH", "0") == "1"
+    configuration["fp8_ring"] = os.getenv("MINISGL_FP8_COMM", "0") == "1"
+    configuration["scheduling_mode"] = (
+        "synchronous" if draft or os.getenv("MINISGL_DISABLE_OVERLAP_SCHEDULING") == "1" else "overlap"
+    )
     (args.output / "config.json").write_text(json.dumps(configuration, indent=2) + "\n")
     ports = [args.port + replica * 4 for replica in range(args.dp)]
     with ExitStack() as stack:
@@ -233,6 +259,8 @@ def main():
     parser.add_argument("--startup-timeout", type=float, default=600)
     parser.add_argument("--request-timeout", type=float, default=600)
     parser.add_argument("--disable-pynccl", action="store_true")
+    parser.add_argument("--shared-prefix-tokens", type=int, default=0)
+    parser.add_argument("--abort-smoke", action="store_true")
     parser.add_argument("--nsys", metavar="EXECUTABLE")
     parser.add_argument("--wait-seconds", type=int, default=0)
     parser.add_argument("--devices", help="Optional comma-separated physical GPU indices.")
@@ -243,6 +271,8 @@ def main():
     count = args.tp * args.dp
     if count > 4 or args.output_tokens < 2 or args.repeats < 1:
         parser.error("Use 1–4 GPUs, at least 2 output tokens, and at least 1 repeat.")
+    if not 0 <= args.shared_prefix_tokens < min(args.contexts):
+        parser.error("The shared prefix must be shorter than every input context.")
     if args.worker:
         worker(args)
         return 0

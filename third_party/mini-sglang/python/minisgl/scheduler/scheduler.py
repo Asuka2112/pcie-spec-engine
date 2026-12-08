@@ -70,7 +70,11 @@ class Scheduler(SchedulerIOMixin):
         self.eos_token_id = self.tokenizer.eos_token_id
         self.token_pool = self.table_manager.token_pool
         self.prefill_budget = config.max_extend_tokens
-        # self.config = config
+        self.spec = None
+        if ENV.SPEC_CHECKPOINT.value:
+            from .spec_decode import SpecDecoder
+
+            self.spec = SpecDecoder(self, ENV.SPEC_CHECKPOINT.value)
 
         # Initialize the I/O mixin
         super().__init__(config, self.engine.tp_cpu_group)
@@ -92,7 +96,11 @@ class Scheduler(SchedulerIOMixin):
             or self.prefill_manager.runnable
             or self.decode_manager.runnable
         )
-        for msg in self.receive_msg(blocking=blocking):
+        messages = self.receive_msg(blocking=blocking)
+        if any(_has_abort(msg) for msg in messages):
+            self._process_last_data(last_data)
+            last_data = None
+        for msg in messages:
             self._process_one_msg(msg)
 
         forward_input = self._schedule_next_batch()
@@ -110,16 +118,19 @@ class Scheduler(SchedulerIOMixin):
         for msg in self.receive_msg(blocking=blocking):
             self._process_one_msg(msg)
 
-        forward_input = self._schedule_next_batch()
-        ongoing_data = None
-        if forward_input is not None:
-            ongoing_data = (forward_input, self._forward(forward_input))
+        batch = self._pick_next_batch()
+        if batch is None:
+            return
+        if self.spec is not None and batch.is_decode and self.spec.try_decode(batch.reqs):
+            return
+        forward_input = self._prepare_batch(batch)
+        ongoing_data = (forward_input, self._forward(forward_input))
 
         self._process_last_data(ongoing_data)
 
     @torch.inference_mode()
     def run_forever(self) -> NoReturn:
-        if ENV.DISABLE_OVERLAP_SCHEDULING:
+        if self.spec is not None or ENV.DISABLE_OVERLAP_SCHEDULING:
             with self.engine_stream_ctx:
                 self.engine.stream.wait_stream(self.stream)
                 while True:
@@ -156,6 +167,8 @@ class Scheduler(SchedulerIOMixin):
                 if not req.sampling_params.ignore_eos:
                     finished |= next_token == self.eos_token_id
                 reply.append(DetokenizeMsg(uid=req.uid, next_token=next_token, finished=finished))
+                if self.spec is not None:
+                    self.spec.observe(req, batch, i, finished=finished)
 
                 if finished:
                     self.decode_manager.remove_req(req)
@@ -199,6 +212,8 @@ class Scheduler(SchedulerIOMixin):
             raise NotImplementedError
 
     def _free_req_resources(self, req: Req) -> None:
+        if self.spec is not None:
+            self.spec.drop(req.uid)
         self.table_manager.free(req.table_idx)
         self.cache_manager.cache_req(req, finished=True)
 
@@ -217,21 +232,29 @@ class Scheduler(SchedulerIOMixin):
             write_tuple=write_mapping,
         )
 
+    def _pick_next_batch(self) -> Batch | None:
+        return (self.prefill_manager.schedule_next_batch(self.prefill_budget)
+                or self.decode_manager.schedule_next_batch())
+
     def _schedule_next_batch(self) -> ForwardInput | None:
-        # TODO: support other policies: e.g. DECODE first
-        batch = (
-            self.prefill_manager.schedule_next_batch(self.prefill_budget)
-            or self.decode_manager.schedule_next_batch()
-        )
+        batch = self._pick_next_batch()
         return self._prepare_batch(batch) if batch else None
 
     def _forward(self, forward_input: ForwardInput) -> ForwardOutput:
         batch, sample_args, input_mapping, output_mapping = forward_input
         batch.input_ids = self.token_pool[input_mapping]
+        if self.spec is not None:
+            batch.draft_layers = self.spec.layers
         forward_output = self.engine.forward_batch(batch, sample_args)
         self.token_pool[output_mapping] = forward_output.next_tokens_gpu
         self.decode_manager.filter_reqs(forward_input.batch.reqs)
         return forward_output
+
+
+def _has_abort(msg: BaseBackendMsg) -> bool:
+    if isinstance(msg, BatchBackendMsg):
+        return any(_has_abort(item) for item in msg.data)
+    return isinstance(msg, AbortBackendMsg)
 
 
 def _make_positions(batch: Batch, device: torch.device) -> torch.Tensor:

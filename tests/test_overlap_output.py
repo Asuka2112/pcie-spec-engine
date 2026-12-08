@@ -23,6 +23,7 @@ def test_host_emits_final_token_when_gpu_has_already_reached_stop():
     scheduler = SimpleNamespace(
         cache_manager=SimpleNamespace(lazy_free_region=nullcontext),
         finished_reqs=set(),
+        spec=None,
         decode_manager=SimpleNamespace(remove_req=lambda req: None),
         _free_req_resources=freed.append,
         send_result=replies.extend,

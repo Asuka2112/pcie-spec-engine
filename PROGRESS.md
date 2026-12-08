@@ -28,6 +28,10 @@
 
 ## Phase 3 · 引擎集成与 PCIe 调优
 
-**进行中。** 开始将 Draft 与树验证接入 Mini-SGLang 调度路径。
+**已通过。** 相同排程和卡组的 BF16 实测 252/252 token 一致。128 个正式并发请求、前缀复用与主动取消通过。已测 CUDA Graph 以及 NODE / SYS、SHM / Socket、FP8 压缩通信的收益和代价。见 [Phase 3 集成报告](docs/07_engine_integration.md)。
 
-Phase 4–5 依次等待各前置门禁。
+## Phase 4 · 双融合算子
+
+**进行中。** 实现树掩码 paged attention 和残差、RMSNorm、动态 FP8 量化。
+
+Phase 5 等待算子门禁。
