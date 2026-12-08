@@ -9,7 +9,7 @@ import sys
 
 
 def describe(root):
-    report = {"model": root.name, "status": "unavailable"}
+    report = {"model": root.name.replace("___", "."), "status": "unavailable"}
     index = root / "model.safetensors.index.json"
     if not index.is_file():
         return report

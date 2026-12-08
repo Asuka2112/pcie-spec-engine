@@ -9,11 +9,12 @@ case "$model" in
 esac
 
 cache=${MODELSCOPE_CACHE:-"$HOME/.cache/modelscope/hub"}
-path="$cache/models/Qwen/$model"
-if .venv/bin/python scripts/model_inventory.py "$path" >/dev/null; then
-    printf '%s\n' "$path"
-    exit 0
-fi
+for path in "$cache/models/Qwen/$model" "$cache/models/Qwen/${model//./___}"; do
+    if .venv/bin/python scripts/model_inventory.py "$path" >/dev/null; then
+        printf '%s\n' "$path"
+        exit 0
+    fi
+done
 
 mkdir -p "$cache"
 df -h "$cache" >&2
@@ -29,11 +30,16 @@ import sys
 from modelscope.hub.snapshot_download import snapshot_download
 
 name, revision = sys.argv[1:]
-print(snapshot_download(
+from pathlib import Path
+from scripts.model_inventory import describe
+
+path = snapshot_download(
     f"Qwen/{name}",
     revision=revision,
     max_workers=4,
     ignore_file_pattern=["*.gguf", "*.h5", "*.msgpack", "pytorch_model*.bin"],
-))
+)
+if describe(Path(path))["status"] != "present":
+    raise SystemExit("ModelScope download did not leave all expected weight shards.")
+print(path)
 PY
-.venv/bin/python scripts/model_inventory.py "$path"

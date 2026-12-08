@@ -20,6 +20,12 @@
 
 该拓扑没有 `PIX` 卡对。4 卡优先选一个 NUMA 组内的空闲卡。卡位、链路状态与通信路径需按每次实验的日志复核，尤其是跨 NUMA 对照。
 
+## CUDA 功能验证
+
+- 通过启动器取用单张卡。CUDA 只枚举一个设备，计算能力为 8.9。使用 PyTorch 2.8.0+cu126、Triton 3.4.0，BF16 GEMM、Triton 内核与 E4M3 原生 FP8 GEMM 均通过张量对齐。见 [原始 JSON](../benchmarks/raw/env/phase0-host/cuda_smoke.json)。
+- 使用两张同 NUMA 卡验证 NCCL 2.27.3。两张卡均报告无法直接访问对端，在 `NCCL_P2P_DISABLE=1` 下通过 BF16 AllReduce 张量对齐。见 [原始 JSONL](../benchmarks/raw/env/phase0-host/nccl_smoke.jsonl)。
+- `nsys status --environment` 报告 kernel perf 权限不足，CUDA 与 NVTX 追踪留待基线验证。见 [环境检查](../benchmarks/raw/env/phase0-host/nsys_environment.txt)。
+
 ## 隔离环境与权重
 
 - 使用仓库内 `.bootstrap` 和 `.venv` 管理依赖和解释器。在服务器上运行 `scripts/setup_env.sh`。

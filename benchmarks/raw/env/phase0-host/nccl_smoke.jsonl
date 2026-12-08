@@ -1,0 +1,2 @@
+{"rank": 1, "physical_index": 1, "peer_access": false, "bf16_all_reduce": "pass"}
+{"rank": 0, "physical_index": 0, "peer_access": false, "bf16_all_reduce": "pass"}
