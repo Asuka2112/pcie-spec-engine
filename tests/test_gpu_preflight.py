@@ -27,7 +27,7 @@ class GpuPreflightTests(unittest.TestCase):
         args = argparse.Namespace(count=1, devices=[1], command=["workload"])
         with patch.object(with_gpus, "gpu_snapshot", side_effect=[{1: chosen}, {}]):
             with patch.object(with_gpus.subprocess, "run") as process:
-                self.assertEqual(with_gpus.launch(args), 75)
+                self.assertIsNone(with_gpus.launch(args))
                 process.assert_not_called()
 
     def test_passes_only_selected_devices_to_workload(self):

@@ -1,0 +1,5 @@
+[2026-12-08|19:32:50|FrontendAPI] WARNING  Aborting request for user 0
+RuntimeError: CacheManager integrity check failed: free_pages(72475) + cache_pages(6) != num_pages(72475)
+RuntimeError: CacheManager integrity check failed: free_pages(72475) + cache_pages(6) != num_pages(72475)
+RuntimeError: CacheManager integrity check failed: free_pages(72475) + cache_pages(6) != num_pages(72475)
+RuntimeError: CacheManager integrity check failed: free_pages(72475) + cache_pages(6) != num_pages(72475)

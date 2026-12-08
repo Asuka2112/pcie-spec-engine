@@ -50,7 +50,11 @@ class SchedulerIOMixin:
             if tp_info.is_primary():
                 recv = self._recv_msg_multi_rank0
                 self._send_into_ranks: Final = ZmqPubQueue(
-                    config.zmq_scheduler_broadcast_addr, create=True, encoder=BaseBackendMsg.encoder
+                    config.zmq_scheduler_broadcast_addr,
+                    create=True,
+                    encoder=BaseBackendMsg.encoder,
+                    subscriber_count=tp_info.size - 1,
+                    subscription_timeout_ms=int(config.distributed_timeout * 1000),
                 )
             else:
                 recv = self._recv_msg_multi_rank1

@@ -9,6 +9,10 @@
   },
   {
     "model": "Qwen2.5-32B-Instruct",
-    "status": "unavailable"
+    "status": "present",
+    "index_sha256": "0183543f2e6e40d3d1e863ed0b2a8c9cdaf2ee4045ce724a45cea30e9995a0af",
+    "missing_shards": [],
+    "shard_count": 17,
+    "total_bytes": 65527841856
   }
 ]

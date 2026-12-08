@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Literal, Tuple
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from minisgl.core import SamplingParams
 from minisgl.env import ENV
@@ -51,9 +51,11 @@ def _unwrap_msg(msg: BaseFrontendMsg) -> List[UserReply]:
 
 
 class GenerateRequest(BaseModel):
-    prompt: str
-    max_tokens: int
+    prompt: str | list[int]
+    max_tokens: int = Field(gt=0)
     ignore_eos: bool = False
+    temperature: float = Field(default=0.0, ge=0.0)
+    return_token_ids: bool = False
 
 
 class Message(BaseModel):
@@ -149,9 +151,13 @@ class FrontendManager:
         del self.ack_map[uid]
         del self.event_map[uid]
 
-    async def stream_generate(self, uid: int):
+    async def stream_generate(self, uid: int, return_token_ids: bool = False):
         async for ack in self.wait_for_ack(uid):
-            yield f"data: {ack.incremental_output}\n".encode()
+            if return_token_ids:
+                payload = json.dumps({"token_id": ack.token_id, "finished": ack.finished})
+                yield f"data: {payload}\n\n".encode()
+            else:
+                yield f"data: {ack.incremental_output}\n".encode()
             if ack.finished:
                 break
         yield "data: [DONE]\n".encode()
@@ -229,6 +235,12 @@ app = FastAPI(title="MiniSGL API Server", version="0.0.1", lifespan=lifespan)
 async def generate(req: GenerateRequest, request: Request):
     logger.debug("Received generate request %s", req)
     state = get_global_state()
+    if isinstance(req.prompt, list):
+        config = state.config
+        if not req.prompt or min(req.prompt) < 0 or max(req.prompt) >= config.model_config.vocab_size:
+            raise HTTPException(status_code=422, detail="Prompt contains invalid token IDs.")
+        if len(req.prompt) + req.max_tokens > config.max_seq_len:
+            raise HTTPException(status_code=422, detail="Prompt and output exceed the sequence limit.")
     uid = state.new_user()
     await state.send_one(
         TokenizeMsg(
@@ -237,12 +249,13 @@ async def generate(req: GenerateRequest, request: Request):
             sampling_params=SamplingParams(
                 ignore_eos=req.ignore_eos,
                 max_tokens=req.max_tokens,
+                temperature=req.temperature,
             ),
         )
     )
 
     return StreamingResponse(
-        state.stream_with_cancellation(state.stream_generate(uid), request, uid),
+        state.stream_with_cancellation(state.stream_generate(uid, req.return_token_ids), request, uid),
         media_type="text/event-stream",
     )
 

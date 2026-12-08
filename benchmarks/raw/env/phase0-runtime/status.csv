@@ -1,0 +1,16 @@
+probe,exit_status
+timestamp,0
+kernel,0
+disk,0
+memory,0
+topology,0
+gpus,0
+p2p_r,0
+p2p_w,0
+p2p_p,0
+p2p_a,0
+p2p_n,0
+nvcc,0
+nsys,0
+ncu,0
+packages,0

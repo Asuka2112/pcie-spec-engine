@@ -1,0 +1,23 @@
+{
+  "gpu_name": "NVIDIA GeForce RTX 4090",
+  "compute_capability": [
+    8,
+    9
+  ],
+  "physical_index": 0,
+  "visible_count": 1,
+  "memory_bytes": 25386352640,
+  "torch": "2.8.0+cu126",
+  "cuda": "12.6",
+  "triton": "3.4.0",
+  "nccl": [
+    2,
+    27,
+    3
+  ],
+  "bf16_check": "pass",
+  "triton_check": "pass",
+  "fp8_scaled_mm_check": {
+    "status": "pass"
+  }
+}

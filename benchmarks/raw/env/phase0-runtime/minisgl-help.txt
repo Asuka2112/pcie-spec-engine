@@ -1,0 +1,64 @@
+usage: __main__.py [-h] --model-path MODEL_PATH
+                   [--dtype {auto,float16,bfloat16,float32}]
+                   [--tensor-parallel-size TENSOR_PARALLEL_SIZE]
+                   [--max-running-requests MAX_RUNNING_REQ]
+                   [--max-seq-len-override MAX_SEQ_LEN_OVERRIDE]
+                   [--memory-ratio MEMORY_RATIO] [--dummy-weight]
+                   [--disable-pynccl] [--host SERVER_HOST]
+                   [--port SERVER_PORT]
+                   [--cuda-graph-max-bs CUDA_GRAPH_MAX_BS]
+                   [--num-tokenizer NUM_TOKENIZER]
+                   [--max-prefill-length MAX_EXTEND_TOKENS]
+                   [--num-pages NUM_PAGE_OVERRIDE] [--page-size PAGE_SIZE]
+                   [--attention-backend ATTENTION_BACKEND]
+                   [--model-source {huggingface,modelscope}]
+                   [--cache-type {naive,radix}] [--moe-backend {auto,fused}]
+                   [--shell-mode]
+
+MiniSGL Server Arguments
+
+options:
+  -h, --help            show this help message and exit
+  --model-path MODEL_PATH, --model MODEL_PATH
+                        The path of the model weights. This can be a local
+                        folder or a Hugging Face repo ID.
+  --dtype {auto,float16,bfloat16,float32}
+                        Data type for model weights and activations. 'auto'
+                        will use FP16 for FP32/FP16 models and BF16 for BF16
+                        models.
+  --tensor-parallel-size TENSOR_PARALLEL_SIZE, --tp-size TENSOR_PARALLEL_SIZE
+                        The tensor parallelism size.
+  --max-running-requests MAX_RUNNING_REQ
+                        The maximum number of running requests.
+  --max-seq-len-override MAX_SEQ_LEN_OVERRIDE
+                        The maximum sequence length override.
+  --memory-ratio MEMORY_RATIO
+                        The fraction of GPU memory to use for KV cache.
+  --dummy-weight        Use dummy weights for testing.
+  --disable-pynccl      Disable PyNCCL for tensor parallelism.
+  --host SERVER_HOST    The host address for the server.
+  --port SERVER_PORT    The port number for the server to listen on.
+  --cuda-graph-max-bs CUDA_GRAPH_MAX_BS, --graph CUDA_GRAPH_MAX_BS
+                        The maximum batch size for CUDA graph capture. None
+                        means auto-tuning based on the GPU memory.
+  --num-tokenizer NUM_TOKENIZER, --tokenizer-count NUM_TOKENIZER
+                        The number of tokenizer processes to launch. 0 means
+                        the tokenizer is shared with the detokenizer.
+  --max-prefill-length MAX_EXTEND_TOKENS, --max-extend-length MAX_EXTEND_TOKENS
+                        Chunk Prefill maximum chunk size in tokens.
+  --num-pages NUM_PAGE_OVERRIDE
+                        Set the maximum number of pages for KVCache.
+  --page-size PAGE_SIZE
+                        Set the page size for system management.
+  --attention-backend ATTENTION_BACKEND, --attn ATTENTION_BACKEND
+                        The attention backend to use. If two backends are
+                        specified, the first one is used for prefill and the
+                        second one for decode.
+  --model-source {huggingface,modelscope}
+                        The source to download model from. Either
+                        'huggingface' or 'modelscope'.
+  --cache-type {naive,radix}
+                        The KV cache management strategy.
+  --moe-backend {auto,fused}
+                        The MoE backend to use.
+  --shell-mode          Run the server in shell mode.

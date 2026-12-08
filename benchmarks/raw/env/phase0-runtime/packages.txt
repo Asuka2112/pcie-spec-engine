@@ -1,0 +1,12 @@
+Python 3.10.12
+PyTorch CUDA build 12.6
+torch 2.8.0+cu126
+minisgl 0.1.0
+triton 3.4.0
+tilelang 0.1.9
+flashinfer-python 0.5.3
+sgl-kernel 0.3.17.post1
+transformers 4.57.3
+datasets 4.4.1
+modelscope 1.31.0
+apache-tvm-ffi 0.1.9

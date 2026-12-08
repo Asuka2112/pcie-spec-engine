@@ -7,7 +7,7 @@ import torch.nn.functional as F
 from minisgl.distributed import DistributedCommunicator, get_tp_info
 from minisgl.utils import div_even
 
-from .base import BaseOP
+from .base import BaseOP, OPList
 
 
 class _LinearTPImpl(BaseOP):
@@ -27,9 +27,18 @@ class _LinearTPImpl(BaseOP):
         self.local_output_size = local_osize
         self.weight = torch.empty(local_osize, local_isize)
         self.bias = torch.empty(local_osize) if has_bias else None
+        self._fp8_scale: torch.Tensor | None = None
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return F.linear(x, self.weight, self.bias)
+        if self._fp8_scale is None:
+            return F.linear(x, self.weight, self.bias)
+        original_shape = x.shape
+        matrix, scale = quantize_e4m3(x.reshape(-1, original_shape[-1]).contiguous())
+        output = torch._scaled_mm(
+            matrix, self.weight.T, scale_a=scale, scale_b=self._fp8_scale,
+            out_dtype=x.dtype, bias=self.bias,
+        )
+        return output.reshape(*original_shape[:-1], self.local_output_size)
 
 
 class LinearReplicated(_LinearTPImpl):
@@ -100,7 +109,7 @@ class LinearOProj(_LinearTPImpl):
         super().__init__(full_isize, full_osize, local_isize, local_osize, has_bias)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        y = F.linear(x, self.weight, self.bias)
+        y = super().forward(x)
         if self._tp_size > 1:
             y = self._comm.all_reduce(y)
         return y
@@ -121,7 +130,42 @@ class LinearRowParallel(_LinearTPImpl):
         super().__init__(input_size, output_size, local_input_size, local_output_size, has_bias)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        y = F.linear(x, self.weight, self.bias)
+        y = super().forward(x)
         if self._tp_size > 1:
             y = self._comm.all_reduce(y)
         return y
+
+
+def quantize_e4m3(value: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    maximum = torch.finfo(torch.float8_e4m3fn).max
+    fp32 = value.float()
+    scale = (fp32.abs().amax() / maximum).clamp_min(torch.finfo(torch.float32).tiny)
+    return (fp32 / scale).clamp(-maximum, maximum).to(torch.float8_e4m3fn), scale
+
+
+def materialize_fp8_weights(model: BaseOP, device: torch.device) -> int:
+    """Move CPU shards to GPU one layer at a time, quantizing dense TP weights."""
+    seen = set()
+
+    def materialize(op: BaseOP) -> int:
+        if id(op) in seen:
+            return 0
+        seen.add(id(op))
+        if isinstance(op, OPList):
+            return sum(materialize(child) for child in op.op_list)
+        count = 0
+        for name, value in vars(op).items():
+            if name.startswith("_"):
+                continue
+            if isinstance(value, BaseOP):
+                count += materialize(value)
+            elif isinstance(value, torch.Tensor):
+                tensor = value.to(device)
+                if isinstance(op, _LinearTPImpl) and name == "weight":
+                    if tensor.shape[0] % 16 == 0 and tensor.shape[1] % 16 == 0:
+                        tensor, op._fp8_scale = quantize_e4m3(tensor)
+                        count += 1
+                setattr(op, name, tensor)
+        return count
+
+    return materialize(model)

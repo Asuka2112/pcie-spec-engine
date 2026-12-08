@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 
 @dataclass(frozen=True)
@@ -94,28 +95,44 @@ def launch(args):
         env["PCIE_SPEC_GPU_INDICES"] = ",".join(map(str, group))
         status = subprocess.run(args.command, env=env).returncode
         return 128 - status if status < 0 else status
-    print(f"Need {args.count} eligible, idle RTX 4090s. No matching group at launch.", file=sys.stderr)
-    return 75
+    return None
 
 
 def run(args):
     runtime = ROOT / ".runtime"
     runtime.mkdir(parents=True, exist_ok=True)
-    with (runtime / "gpu-job.lock").open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            print("A GPU workload already holds the project lease.", file=sys.stderr)
+    deadline = time.monotonic() + args.wait_seconds
+    notice = False
+    while True:
+        with (runtime / "gpu-job.lock").open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                message = "A GPU workload already holds the project lease."
+            else:
+                status = launch(args)
+                if status is not None:
+                    return status
+                message = f"Need {args.count} eligible, idle RTX 4090s."
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            print(message, file=sys.stderr)
             return 75
-        return launch(args)
+        if not notice:
+            print(f"{message} Waiting for a fresh eligible group.", file=sys.stderr, flush=True)
+            notice = True
+        time.sleep(min(remaining, 15))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--count", type=int, choices=range(1, 5), required=True)
+    parser.add_argument("--wait-seconds", type=int, default=0)
     parser.add_argument("--devices", type=lambda value: [int(x) for x in value.split(",")])
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.wait_seconds < 0:
+        parser.error("--wait-seconds must be nonnegative.")
     if args.command[:1] == ["--"]:
         args.command.pop(0)
     try:

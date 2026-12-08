@@ -108,11 +108,25 @@ class ZmqPubQueue(Generic[T]):
         addr: str,
         create: bool,
         encoder: Callable[[T], Dict],
+        *,
+        subscriber_count: int = 0,
+        subscription_timeout_ms: int = 60000,
     ):
         self.context = zmq.Context()
-        self.socket = self.context.socket(zmq.PUB)
+        self.socket = self.context.socket(zmq.XPUB if subscriber_count else zmq.PUB)
+        if subscriber_count:
+            self.socket.setsockopt(zmq.XPUB_VERBOSE, 1)
         self.socket.bind(addr) if create else self.socket.connect(addr)
         self.encoder = encoder
+        for _ in range(subscriber_count):
+            # A SUB socket's load-time connection is asynchronous. Gloo rank
+            # readiness alone does not ensure the first published message is delivered.
+            if not self.socket.poll(timeout=subscription_timeout_ms):
+                self.stop()
+                raise TimeoutError("Timed out waiting for a TP scheduler subscription.")
+            if self.socket.recv() != b"\x01":
+                self.stop()
+                raise RuntimeError("Unexpected TP scheduler subscription event.")
 
     def put_raw(self, raw: bytes):
         self.socket.send(raw, copy=False)

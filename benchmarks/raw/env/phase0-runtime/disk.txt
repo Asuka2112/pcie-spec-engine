@@ -1,0 +1,3 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdb1        15T   13T  1.1T  93% /data
+tmpfs           252G   32G  221G  13% /dev/shm

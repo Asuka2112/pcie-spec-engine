@@ -30,7 +30,7 @@
 
 - 使用仓库内 `.bootstrap` 和 `.venv` 管理依赖和解释器。在服务器上运行 `scripts/setup_env.sh`。
 - Mini-SGLang 以源码编辑模式安装，基线固定在 [上游 commit](https://github.com/sgl-project/mini-sglang/tree/9a91cfafe754aa85daee49998176275667eb58f2)。训练依赖与现有推理环境兼容，SpecForge 当前上游的 Torch 约束与 Mini-SGLang 相冲突，保留自建训练管线选项。
-- 已检查服务器缓存里的 Qwen2.5-14B-Instruct，索引引用的 8 个分片均存在，分片总计 29,540,134,000 字节。首选 Qwen2.5-32B-Instruct 通过 ModelScope 下载，下载前已检查缓存盘可用空间。
+- 已检查服务器缓存里的 Qwen2.5-14B-Instruct，索引引用的 8 个分片均存在，分片总计 29,540,134,000 字节。首选 Qwen2.5-32B-Instruct 已通过 ModelScope 下载完成。索引引用的 17 个分片均存在，总计 65,527,841,856 字节。下载前检查了缓存盘可用空间。见 [分片清单和索引指纹](../benchmarks/raw/env/phase0-host/model_inventory.json)。
 - `ncu` 默认路径指向较早的 2021.3.1。用 `PCIE_NCU=/usr/local/cuda-12.4/bin/ncu` 选择实测存在的 2024.1.1。
 - 采集 CPU 可读的环境快照用 `scripts/capture_env.sh`。运行 GPU 工作负载用 `python3 scripts/with_gpus.py --count N -- <命令>`。启动器持有项目锁，选择后立即重查显存、利用率与计算进程，然后向前台任务传入限定的 `CUDA_VISIBLE_DEVICES`。共享机器上的其他账户不受该项目锁约束。
 

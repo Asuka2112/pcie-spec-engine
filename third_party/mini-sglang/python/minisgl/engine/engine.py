@@ -7,7 +7,9 @@ import torch
 from minisgl.attention import create_attention_backend
 from minisgl.core import Batch, Context, Req, set_global_ctx
 from minisgl.distributed import destroy_distributed, enable_pynccl_distributed, set_tp_info
+from minisgl.env import ENV
 from minisgl.kvcache import create_kvcache_pool
+from minisgl.layers.linear import materialize_fp8_weights
 from minisgl.layers import set_rope_device
 from minisgl.models import create_model, load_weight
 from minisgl.moe import create_moe_backend
@@ -49,7 +51,13 @@ class Engine:
         set_rope_device(self.device)
         with torch.device("meta"), torch_dtype(config.dtype):
             self.model = create_model(config.model_config)
-        self.model.load_state_dict(self._load_weight_state_dict(config))
+        weight_device = torch.device("cpu") if ENV.LINEAR_FP8.value else self.device
+        self.model.load_state_dict(self._load_weight_state_dict(config, weight_device))
+        if ENV.LINEAR_FP8.value:
+            count = materialize_fp8_weights(self.model, self.device)
+            if count == 0:
+                raise RuntimeError("FP8 baseline did not quantize any linear weights.")
+            logger.info_rank0(f"Quantized {count} local linear weights to FP8 E4M3.")
 
         # ======================= KV cache initialization ========================
         self.num_pages = self._determine_num_pages(init_free_memory, config)
@@ -136,14 +144,16 @@ class Engine:
             assert tp_cpu_group is not None
         return tp_cpu_group
 
-    def _load_weight_state_dict(self, config: EngineConfig) -> Dict[str, torch.Tensor]:
+    def _load_weight_state_dict(
+        self, config: EngineConfig, weight_device: torch.device
+    ) -> Dict[str, torch.Tensor]:
         if config.use_dummy_weight:
             return {
-                k: torch.randn_like(v, device=self.device)
+                k: torch.randn_like(v, device=weight_device)
                 for k, v in self.model.state_dict().items()
             }
         else:
-            return {k: v.to(self.dtype) for k, v in load_weight(config.model_path, self.device)}
+            return {k: v.to(self.dtype) for k, v in load_weight(config.model_path, weight_device)}
 
     def _determine_num_pages(self, old_free_memory: int, config: EngineConfig) -> int:
         new_free_memory = self._sync_get_memory()[1]
@@ -190,7 +200,8 @@ class Engine:
 
     def forward_batch(self, batch: Batch, args: BatchSamplingArgs) -> ForwardOutput:
         assert torch.cuda.current_stream() == self.stream
-        with self.ctx.forward_batch(batch):
+        stage = "decode" if batch.is_decode else "prefill"
+        with torch.cuda.nvtx.range(f"minisgl:{stage}"), self.ctx.forward_batch(batch):
             if self.graph_runner.can_use_cuda_graph(batch):
                 logits = self.graph_runner.replay(batch)
             else:
